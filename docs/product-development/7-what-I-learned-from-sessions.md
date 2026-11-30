@@ -236,7 +236,58 @@ Use your landing page template but tweak the framing:
 > Worth a 15-min call?
 
 
+### Competitor research
 
+```
+You are helping me build a B2B/PLG SaaS product called [YOUR SAAS NAME], which helps [TARGET BUYER] achieve [CORE OUTCOME] by [KEY DIFFERENTIATOR].
+
+Inspect all open tabs in my current Chrome tab group and run a structured competitor teardown. Do not follow links or take actions outside these tabs unless needed to read visible content on the page.
+
+Extract and organize the findings into the following sections:
+
+1. **Pricing & Packaging Breakdown (per tab/product):**
+   - Product name & URL
+   - Free trial / freemium availability
+   - Plan tiers and starting/mid-tier price points (note monthly vs. annual billing and usage/seat limits if shown)
+   - How they gate high-value features
+
+2. **Core Positioning & Feature Angles:**
+   - Primary headline / value proposition
+   - Target customer persona implied by their copy and plans
+   - Top 3–5 claimed strengths or differentiators
+
+3. **Friction, Gaps & Customer Pain Points (from reviews/comparison/copy):**
+   - Common complaints, missing capabilities, pricing friction, or complexity mentioned on the pages
+   - Segments or use cases that feel underserved or over-engineered for
+
+4. **Strategic Opportunities for [YOUR SAAS NAME]:**
+   - 3–5 concrete positioning wedges, pricing/packaging angles, or feature gaps we can exploit
+   - Draft a crisp 2-sentence positioning statement contrasting [YOUR SAAS NAME] against these competitors
+
+Present the output clearly in Markdown with a clean comparison table where helpful. Flag any details that were unclear or missing on the page rather than guessing.
+```
+
+### Finding leads
+
+```
+You are helping me find qualified leads for [YOUR SAAS NAME], which solves [SPECIFIC PAIN POINT] for [TARGET ROLE/BUYER] at [COMPANY TYPE/SIZE].
+
+**Ideal Customer Profile (ICP) Rules:**
+- **Include if:** [e.g., B2B SaaS or tech company, ~15–250 employees, hiring for Growth/RevOps/Product/Sales, mentions using X tool or struggling with Y workflow]
+- **Exclude if:** [e.g., agencies, enterprises with 1,000+ employees, irrelevant industries, or no clear buying/pain signal]
+
+Scan the visible listings, profiles, or posts in the active Chrome tab(s). Do not submit forms, send messages, or click external links unless needed to view details on the current page.
+
+Build a qualified lead list formatted as a Markdown table (and provide a clean CSV block underneath so I can paste it straight into a sheet) with these exact columns:
+- **Company / Account**
+- **Contact / Author Name & Role** (if visible; otherwise write "Not shown on page")
+- **Source URL**
+- **Trigger / Buying Signal** (exact quote or observable signal from the page—e.g., job title, tech stack mention, pain point, or activity)
+- **ICP Fit (High / Medium)**
+- **1-Line Outreach Hook** (tailored to their specific trigger signal)
+
+At the end, list any borderline/excluded candidates that looked close so I can double-check them, and note if pagination or lazy-loaded items stopped you from seeing more results.
+```
 
 ### How to make a landing page
 

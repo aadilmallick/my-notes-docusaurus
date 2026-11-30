@@ -175,6 +175,46 @@ The main three modes are chat, cowork, and claude code.
 - **Computer use.** When Claude doesn't have a connector or plugin for what you need, it can navigate your computer directly — clicking, typing, and opening apps just like you would. Claude follows a priority order: connectors first, then Chrome, then screen interaction, so it always picks the fastest, most reliable path. You'll see a permission prompt before Claude accesses each app, and you can set up a blocklist for anything you want off-limits. Computer use is in research preview on Pro and Max plans, macOS only (Windows coming soon)
 - **Plugins.** Plugins give Claude capabilities it doesn't have on its own: pulling live financial data, searching your company's internal knowledge base, or working within a specific compliance framework. Browse and add them from the Cowork interface to fit the task.
 - **Protected environment.** Cowork runs in a contained space on your computer. Claude can read, create, and edit files within the folders you share, but can't access anything outside them.
+
+When choosing between claude in chrome or claude computer use for automation tasks, use these guidelines:
+
+- **Pick Claude in Chrome first for browser-only tasks:** Competitor research, multi-tab comparisons, web-app forms, and lead gathering inside logged-in browser sessions are faster and more direct in Chrome.
+    
+- **Reach for Computer Use when work leaves the browser or requires visual screen judgment:** Use it when actions span desktop applications or visual UI states that a tab-only agent can't reach.
+
+#### Claude in chrome
+
+[Claude in Chrome](https://claude.com/claude-in-chrome) lives directly inside your browser extension and works within your active, authenticated sessions and tab groups. Because it reads what is on the page and clicks, types, and fills forms where you are already signed in, it excels at **web-bound workflows that don't have clean APIs or need human-in-the-loop checkpoints**.
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/IypXvHej9eY?si=jD_yP-T8ERRXEn8c" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+The claude for chrome extension allows claude to read webpage content and run browser client-side JS code to interact with the page via a content script.
+
+The claude team has made this with security in mind:
+
+- **granular permissions**
+- **limited websites**
+- **protects against prompt injections**
+
+Here are some use cases:
+
+- **lead generation and automated connection**: Controls a linkedln tab, browses for connections in a specific domain and then connects with them.
+
+#### Claude computer use
+
+Unlike browser-extension workflows confined to tabs, **Computer Use** looks at screenshots of your screen, identifies UI elements visually, and moves the cursor, clicks, and types like a human operator. That makes it useful when a workflow crosses **desktop apps, local tools, or complex multi-step UIs** without an API or simple web form.
+
+Here are the use cases:
+
+- **Bridging disconnected desktop & admin tools:** When building a SaaS, you frequently bounce between a local code/design environment, an analytics/billing dashboard, a support inbox, and internal admin portals that lack integrations. Computer Use can navigate between those windows to verify an account state, reproduce a bug reported by a beta user, or assemble a cross-tool status snapshot.
+
+> [!WARNING]
+> Because Computer Use evaluates steps dynamically via screen/model turns, it is slower and costlier per action than deterministic scripts or dedicated tools once a workflow is 100% fixed and repetitive.
+
+> [!IMPORTANT]
+> Keep human approval on irreversible actions (sending external messages, billing/purchases, or modifying production data) and watch out for untrusted page content/prompt injection when browsing live sites.
+
+
 ### Projects
 
 - **Projects are self-contained workspaces** with their own memory, chat histories, knowledge bases, and customized instructions. Think of them as dedicated environments for specific work streams.
@@ -205,19 +245,21 @@ Good project instructions typically include:
 > [!NOTE]
 > **Pro tip:** Name your files descriptively. Claude uses file names to understand and retrieve the right information, so "Q4-2024-Brand-Guidelines.pdf" is more helpful than "document1.pdf."
 
-### Claude chrome extension
 
-<iframe width="560" height="315" src="https://www.youtube.com/embed/IypXvHej9eY?si=jD_yP-T8ERRXEn8c" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+### Artifacts
 
-The claude for chrome extension allows claude to read webpage content and run browser client-side JS code to interact with the page via a content script.
+- **Claude Design** creates visual work — landing pages, one-pagers, product mockups, interface prototypes. You can bring in your design system so drafts come back in your brand, and edit directly on the canvas: drag, resize, and align anything.
+- **Claude Slides** creates presentations. Share the notes, report, or conversation you already have, and Claude outlines, writes, and lays out every slide. You can edit any slide directly, add your own images, and present without leaving Claude — or export to PowerPoint or PDF when you're ready.
+- **Claude Docs** creates living documents — rich-text pages you and Claude write together. Claude drafts in front of you, asks clarifying questions, and explains its choices in comments. You and your colleagues can edit the same doc at the same time, and changes save as you go. Claude can also pull data from your connected tools into charts and diagrams right in the page — a snapshot, not a live feed; ask Claude to refresh it when you need the latest. Export to Google Docs or as a .docx file anytime.
 
-**security**
+You can simply ask in natural language for artifacts to be created:
 
-The claude team has made this with security in mind:
+- “Turn these meeting notes into a five-slide deck for my team meeting”: Creates a deck you can edit slide by slide and present.[Open in Claude](https://claude.ai/new?q=Turn%20these%20meeting%20notes%20into%20a%20five-slide%20deck%20for%20my%20team%20meeting)
+- “Draft a one-page project brief for the onboarding revamp as a doc I can share with the team”: Creates a living doc your team can edit with you.[Open in Claude](https://claude.ai/new?q=Draft%20a%20one-page%20project%20brief%20for%20the%20onboarding%20revamp%20as%20a%20doc%20I%20can%20share%20with%20the%20team)
+- “Design a landing page for a productivity app with a hero section and feature list”: Creates a design on an editable canvas.[Open in Claude](https://claude.ai/new?q=Design%20a%20landing%20page%20for%20a%20productivity%20app%20with%20a%20hero%20section%20and%20feature%20list)
+- “Build an interactive dashboard that lets me input monthly expenses and see a breakdown”: Creates an interactive dashboard — available on any plan.[Open in Claude](https://claude.ai/new?q=Build%20an%20interactive%20dashboard%20that%20lets%20me%20input%20monthly%20expenses%20and%20see%20a%20breakdown)
 
-- **granular permissions**
-- **limited websites**
-- **protects against prompt injections**
+
 ### Skills
 
 There are two categories of Skills you'll encounter:

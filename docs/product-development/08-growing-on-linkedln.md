@@ -170,3 +170,23 @@ Your best first short:
 > **“I built a Loom-style Chrome extension without a backend. Here’s the 25-second demo—and the browser API that makes it possible.”**
 
 Show Loolite recording, then explain `MediaRecorder` in plain English. That is visual, technically credible, and aligns directly with the brand you want to build.
+
+## Linkedln for SaaS
+
+### getting leads
+
+use claude in chrome or some agent that has browser automation and access to your Linkedln account
+
+- **Define your ICP filter before opening tabs:** Give Claude explicit inclusion and exclusion rules (e.g., B2B SaaS with 15–150 employees, hiring RevOps/Growth/Product roles, using a specific stack, or complaining about a workflow your product solves).
+    
+- **Browse and extract candidate records:** Navigate to your target search/directory pages in Chrome and instruct Claude to scan visible results and compile a clean lead sheet with:
+    
+    - Company name, website/URL, and estimated size/segment
+        
+    - Contact name, title, and profile URL
+        
+    - Trigger signal (e.g., recent job post, tool adoption, feature request, or pain point)
+        
+    - Fit score and 1-sentence reason for outreach
+        
+- **Enforce a review checkpoint:** Have Claude compile the batch into a spreadsheet, doc, or CRM draft first so you can prune bad fits before touching any outreach queue.

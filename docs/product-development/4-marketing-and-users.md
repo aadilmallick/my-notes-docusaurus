@@ -63,21 +63,26 @@
 A valid startup idea must satisfy one of two criteria:
 1. Solves a problem you have **personally experienced**.
 2. Solves a painful problem for a **very specific demographic you have direct access to**.
-- *If you do neither, you are likely building a solution in search of a problem.*
+
+>*If you do neither, you are likely building a solution in search of a problem.*
 
 #### Phase 1: 0 to 10 Users (Finding Champions)
+
 - **Do NOT pitch your idea during discovery.** Ask about their day-to-day workflow, pain points, and where they lose time.
 - **Niche down as far as possible:** Don't build for "all CRM users." Build for "CFOs of public companies doing SOX compliance" or "Pathologists in Houston, TX."
 - **Focus:** Build an app that **10–20 people deeply care about**. Distribution scaling comes later.
 
 #### Phase 2: 10 to 300 Users (Proving Distribution)
+
 - Find where your specific ICP goes to discover new products (not just where they hangout, but where they buy).
 - Scale through 1 single distribution channel using organic content, pre-orders, waitlists, or direct outreach.
 
 #### Phase 3: 300 to 1,000+ Users (Scaling Revenue)
-- Reaching $1M ARR in Phase 3 is about **doubling down on what worked in Phase 2**:
-  - **Scale Horizontally:** Create multiple accounts/channels on the same platform.
-  - **Scale Vertically:** Higher volume, higher production quality, paid UGC, or ads.
+
+Reaching $1M ARR in Phase 3 is about **doubling down on what worked in Phase 2**:
+
+- **Scale Horizontally:** Create multiple accounts/channels on the same platform.
+- **Scale Vertically:** Higher volume, higher production quality, paid UGC, or ads.
 
 ---
 
