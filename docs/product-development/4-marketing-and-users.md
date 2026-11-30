@@ -93,3 +93,20 @@ Reaching $1M ARR in Phase 3 is about **doubling down on what worked in Phase 2**
 3. **Feature trapping (The "One More Feature" Illusion):** Adding features because a prospect says *"I'll buy it if you add X."* If it's a true painkiller, they'll buy or test early.
 4. **Marketplace Trap:** Trying to acquire supply and demand at the same time. **Hack:** Focus on the side of the market that feels the pain most frequently and severely—they will pull the other side in.
 5. **Channel Jumping:** Trying 4 social platforms at once without generating enough volume on any single one.
+
+
+
+## The funnel
+
+### Repurposing content for other platforms
+
+Here is how to repurpose other content using AI:
+
+```embed
+title: "Adapt content across platforms · Claude Academy"
+image: "https://academy.claude.com/og/use-cases/adapt-content-across-platforms.png"
+description: "Transform one piece of content into multiple formats adapted for different platforms and audiences."
+url: "https://academy.claude.com/use-cases/adapt-content-across-platforms"
+favicon: ""
+aspectRatio: "52.5"
+```

@@ -421,7 +421,18 @@ Since Research can take 5 to 45 minutes depending on complexity, investing time 
 - **Include relevant constraints.** Budget ranges, timelines, geographic requirements, and other parameters help Claude focus its research on relevant options.
 - **Ask Claude to help refine your prompt.** If you're not sure how to frame your research question, you can even ask Claude to help you write a better Research prompt before enabling the feature.
 
-### Prompt engineering projects
+### Prompt engineering 
+
+Look at this [PDF](https://cc.sj-cdn.net/instructor/4hdejjwplbrm-anthropic/assets/1752188776/DD2_Handout__6_Effective_Prompting_Techniques.pdf?response-content-disposition=attachment&Expires=1796073059&Signature=GQsXQG~qOEyUHbvzypFO5mxjZXD~BmUsLSLv6LqEX72btA65UJjinTUUzbsYXaDlwBXto4VSC1D3MzcERbXficWfypZknpeqhtgC8NydLJLftjnOjUDCIBESNXCkRB2-J5Vpibox4idGAn7mRVKJlPVNpvuj41xyv545Cmcykzf-6U4CqGb3Wm7vb~8p1wi3ipTiUg7IqKtOj8hW83nUI6AEcq93Oo86u6MV28yBOZikagX6gTv5mVXRPc3ZD9XGWFne6EtbaKF4z69hfBSsfxzIyYWk1CYrCbpIbhByA4dNqCoP9UpErn9H8VzdPfeDMjIV0HcjLFtSeZulBEalyg__&Key-Pair-Id=APKAI3B7HFD2VYJQK4MQ) to see the basics of prompt engineering, which involves 6 steps:
+
+1. **provide context**: flesh out what you're asking
+2. **provide few-shot examples**: when applicable and need a specific format or tone, provide few shot examples.
+3. **specify output constraints**: use when you need more detail on an artifact to produce or structure of a response.
+4. **break complex tasks into steps**: if you're asking something mildly complex with lots of hidden steps, verbalize those steps and make them concrete.
+5. **ask it to think first**: have it think through carefully
+6. **define the AI's role**: if applicable, have it role play
+
+Here are a list of prompt engineering techniques to try out
 
 **Communication Projects:**
 
@@ -501,6 +512,8 @@ Now, work through your planned project tasks with Claude. For each task:
 Continue this Description-Discernment loop for each task in your project until completion.
 
 ## AI fluency fundamentals
+
+Learn more by downloading this [PDF](https://cc.sj-cdn.net/instructor/4hdejjwplbrm-anthropic/assets/1752188247/AI_Fluency_vocabulary_cheat_sheet.pdf?response-content-disposition=attachment&Expires=1796072803&Signature=r0~AnLXaxw2PcqDiLj43Z7ThN4bcvrnc-144Cz2Aw-k4~My4o9GzApQXN3OlsB3cn3CFC6T75PK4~-fe0OhtzayGdGFo6YjL4-Y9ozMnxchHqVhX--6OEQgPmkV23HwUxcQ~XO5P~2Qlqy39jIfk4jv0jdOW7fkYvZZz9TBzAMAiCTaYUO3U5MN6elAi6nE4zGy-tW2vhwKxVuNr9-U84lqVfx7Hhf-f1mVaEjUcC6wfqBZvBc4IznCv0~9XVLslqYMcIZw4P8A2kxH-ezwv-ywvgC3pYISJL~vLjBOAqEH7-EIZ5rXbT7vJei5kzx5RYo9wEZKS9~QlSW7wWRpIgQ__&Key-Pair-Id=APKAI3B7HFD2VYJQK4MQ)
 
 ### Generative AI fundamentals
 
