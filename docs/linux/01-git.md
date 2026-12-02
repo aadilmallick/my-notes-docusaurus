@@ -159,6 +159,71 @@ You also have these options you can pass:
 
 - `--depth=<n>`: when you clone a repo, you also download the entire commit history, which can be expensive to clone. So this makes it possible to clone only the history of the `n` most recent commits.
 
+#### Sparse checkout
+
+To clone a repository and check out only specific folders in modern Git (version 2.25+), combine **`git clone --filter=blob:none --sparse`** with **`git sparse-checkout set`**. This prevents Git from downloading unnecessary file contents over the network while keeping your working directory clean.
+
+Step-by-Step Commands
+
+1. **Clone the repository without downloading file contents:**
+
+
+```
+git clone --filter=blob:none --sparse <repository-url>
+cd <repository-name>
+```
+
+
+- **`--filter=blob:none`** performs a partial clone, fetching commit history and folder structures without downloading actual file contents until needed.
+- **`--sparse`** initializes sparse-checkout in cone mode, leaving only the root-level files in your working directory.
+- _(Optional)_ Add **`--depth 1`** if you only want the most recent commit and do not need past commit history (ideal for CI/CD pipelines).
+
+
+2. **Select the specific directories you want:** downloads the specific directory paths one by one manually
+
+```
+git sparse-checkout set <folder-1> <folder-2>
+```
+
+---
+
+**Common Management Commands**
+
+Once your sparse repository is set up, you can adjust what is visible on your machine using the [git-sparse-checkout](https://www.google.com/goto?url=CAESZAHEIkXX2esNe-hqzb_rw8zDNXH3Zs2BhM9Sv09HYlAYHBtwLfB63EqMHOs_Zq6YUbaGrKnXYMUaOiMQ0_Lif9nqjG_Rqy3mlITNzm-iWLjSDDmmmbEEmjrq10-K03LNki4S6LQ) subcommands:
+
+- **Add another folder later:**
+
+
+```
+git sparse-checkout add <another-folder>
+```
+
+
+- **Check which folders are currently active:**
+
+
+```
+git sparse-checkout list
+```
+
+
+- **Check out a single specific file (non-cone mode):**  If you need an individual file rather than a whole directory, disable cone mode using `--no-cone`:
+
+```
+git sparse-checkout set --no-cone path/to/specific/file.txt
+```
+
+
+- **Revert back to a full working tree:**
+
+
+```
+git sparse-checkout disable
+```
+
+
+
+
 ## Rebasing
 
 ### Basic rebasing
@@ -761,4 +826,19 @@ tHe `gh pr create` command creates a pull request of the current branch in the c
 
 ```bash
 gh pr create
+```
+
+### `gh fork`
+
+- **Fork and clone a new repository.** Run the following command to create a fork under your GitHub account, clone it locally, and automatically set up your `origin` and `upstream` remotes
+
+```
+gh repo fork OWNER/REPO --clone
+```
+
+
+- **Fork a repository you already cloned.** If you are already inside a local copy of someone else's repository, run this inside the folder to fork it and update your remotes:
+
+```
+gh repo fork --remote
 ```
