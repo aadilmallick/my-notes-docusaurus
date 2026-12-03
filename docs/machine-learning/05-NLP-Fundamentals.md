@@ -1,3 +1,10 @@
+
+## Intro NLP
+### History of embedd30 mings and NLP
+
+1. **Bag of words**: frequency based
+
+
 ## N-gram
 
 ### Problem statement
@@ -544,6 +551,7 @@ Therefore there are two desirable properties of good word embeddings:
 
 - Words representing similar concepts will be closer together in the vector space.
 - Words representing different concepts will be farther away and have a lower similarity score.
+
 
 ### Measuring embedding similarity
 
