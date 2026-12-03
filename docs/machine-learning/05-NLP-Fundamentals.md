@@ -1,8 +1,53 @@
 
 ## Intro NLP
-### History of embedd30 mings and NLP
+### History of embeddings and NLP
 
-1. **Bag of words**: frequency based
+![](https://i.imgur.com/MybeF6Z.jpeg)
+
+
+
+1. **Bag of words**: frequency based word prediction and one-hot encoding for unique representation of words.
+2. **Word2vec**: start of semantic embedding representations of words
+3. **encoder only transformers**: use attention mechanism and transformer encoder architecture to grasp semantic meaning and context of numerous tokens at a single time.
+4. **decoder only transformers**: only generative in nature, spit out text rather than encoding semantic meaning
+5. **encoder-decoder models**: output text and also encode semantic info for better text output
+
+### Tokenization and bag of words
+
+We split up a corpus of text into tokens via a process called **tokenization**, and then count the unique tokens to make up the **vocabulary**.
+
+
+![](https://i.imgur.com/1BcmClj.jpeg)
+
+
+
+#### Bag of words representation
+
+We want to numerically represent words and sentences somehow so we can train a system on textual info. Here are two existing techniques that are inferior to word embeddings:
+
+- **bag of words:** Simply encoding frequency of words within a sentence. This does not encode grammar correctly, making it useless for slightly complex sentences.
+- **one hot encoding:** Doesn’t take into account similarity between words.
+
+You can one-hot encode all the tokens in a sentence, and then add them together to get a vector representation of a specific sentence, called a **bag of words** representation.
+
+> [!NOTE]
+> It's basically just dummy frequency counting, but we can see at the earliest stages how combining individual tokens together is essential to understand the full context of a sentence.
+
+
+![](https://i.imgur.com/AKfugrg.jpeg)
+
+> [!NOTE]
+> **Key insight**: Bag of words only considers frequency, not the semantic nature of text. That's why we need word embeddings.
+
+#### Cons of one-hot encoding
+
+Similar vectors would be words that mean similar things - that's the essence of what makes for a good word embedding.
+
+However, each one-hot encoded vocab embedding is orthogonal to each other (have a dot product of 0 thus similarity of 0), meaning they all have the exact same similarity.
+
+
+![](https://i.imgur.com/oBz8jBw.jpeg)
+
 
 
 ## N-gram
@@ -14,6 +59,7 @@ We want to design a autocorrect functionality, which requires knowing the probab
 Consider these phrases: “Table Mountain is beautiful,” “Table Mountain is huge.” They are familiar and make sense, but “Table Mountain is pangolin” and “Table Mountain is midnight” seem completely wrong. You may have heard the first phrases but never the others. 
 
 This suggests that there is a natural way to determine these probabilities: analyze collections of text and observe how words are actually used. The foundational principle for this approach was articulated decades ago by the British linguist John Rupert Firth, who famously stated, "you shall know a word by the company it keeps"
+
 
 ### Intro
 
@@ -514,6 +560,15 @@ This means we have to convert words into numbers, which is something a computer 
 
 Finding a word embedding is the idea of somehow representing the meaning of word with a vector of numbers. 
 
+Each word embedding will be highly dimensional, where each additional dimension acts like a different axis of meaning. For example:
+
+- The word **cats** has a large positive magnitude on the "animal" axis and "plural" axis, but a large negative magnitude on the "fruit" axis
+
+
+![](https://i.imgur.com/GZHSDEL.jpeg)
+
+
+
 **the limitations of one-hot encodings**
 
 Reviewing these one-hot encodings, you notice several problems with this representation of the data.
@@ -530,7 +585,7 @@ Embeddings are lower-dimensional representations of sparse data, encoding all th
 > Embeddings work better than one-hot encodings because they are basically lossless compression for one-hot encoded vectors - they represent the same data, just compacted to reduce the dimensionality of the ML model that uses embeddings.
 
 
-**vector similarity**
+### Embedding similarity
 ***
 
 In an embedding, the distance between any two items can be calculated mathematically, and can be interpreted as a measure of relative similarity between those two items.
@@ -553,7 +608,11 @@ Therefore there are two desirable properties of good word embeddings:
 - Words representing different concepts will be farther away and have a lower similarity score.
 
 
-### Measuring embedding similarity
+
+![](https://i.imgur.com/RnA7jp9.jpeg)
+
+
+
 
 #### **cosine similarity**
 ***
@@ -565,7 +624,50 @@ $$ sim(u, v) = \cos \theta = \frac{u \cdot v}{\| u \| \| v \|} $$
 > [!NOTE]
 > We use cosine similarity to measure how similar two word embeddings are because that metric works the same no matter the dimensionality.
 
-### **main goal of language models**
+
+### Different types of embeddings
+
+Computers only understand tokens, not words, since words are ambiguous.
+
+However, tokens are not ideal representations for the human language because you often have to split up words like "vocalization" into their semantic stems "vocal" + "ization" (if you didn't do this you would have a ginormous dictionary size), but you can then combine those token embeddings together to achieve a semantic embedding representing the entire word.
+
+> [!NOTE]
+> A common misconception is that tokenizers split text by spaces. In reality, tokenizers break words into subword tokens so a fixed vocabulary can represent unfamiliar or complex words.
+
+
+> [!NOTE]
+> Averaging token embeddings is a fast, simple baseline for combining pieces of text, not a mathematically proven law of language.
+> 
+> Whether that average captures the true meaning of `vocalization` depends heavily on the model, the words, and the task. Sometimes it works well as a rough summary, and sometimes it blurs or distorts the meaning.
+
+After you train an embedding model to learn the semantic representations of words, then you can embed any token into an embedding.
+
+
+
+We can do this for all types of sizes of text to achieve semantic representations for one or multiple tokens in a semantic language sense (words, sentences, paragraphs):
+
+- **token embedding**: when an embedding model takes in a token as input and spits out an embedding.
+- **Word embeddings:** Vectors that represent a whole word. When a word is split into multiple tokens, averaging those token vectors produces a single word embedding.
+- **Sentence embeddings:** Vectors that summarize a full sentence using similar combination steps over its parts.
+- **Document embeddings:** Vectors that represent longer texts, such as paragraphs or whole articles, in one fixed-size list of numbers.
+
+Basically, to build up from token embeddings to word embeddings and beyond, you just average the embeddings together.
+
+
+
+![](https://i.imgur.com/gmYnheZ.jpeg)
+
+
+
+![](https://i.imgur.com/fqe02HA.jpeg)
+
+
+### Static vs contextual embeddings
+
+- **static embeddings**: embeddings that are produced via an embeddings model, learned during training and then fixed in prod, where each token has a unique, fixed embedding representation.
+- **contextual embeddings**: embeddings that dynamically change via attention and transformers, encoding different semantic meaning based on the surrounding context of the token.
+
+### Using embeddings for next word prediction
 
 ![](https://jalammar.github.io/images/word2vec/language_model_blackbox_output_vector.png)
 
@@ -579,22 +681,8 @@ Good word embeddings will have similar words be closer together in the vector sp
 We can do this with TSNE
 
 
-### Previous approaches
 
 
-We want to numerically represent words and sentences somehow so we can train a system on textual info. Here are two existing techniques that are inferior to word embeddings:
-
-- **bag of words:** Simply encoding frequency of words within a sentence. This does not encode grammar correctly, making it useless for slightly complex sentences.
-- **one hot encoding:** Doesn’t take into account similarity between words.
-
-#### Cons of one-hot encoding
-
-Similar vectors would be words that mean similar things - that's the essence of what makes for a good word embedding.
-
-However, each one-hot encoded vocab embedding is orthogonal to each other (have a dot product of 0 thus similarity of 0), meaning they all have the exact same similarity.
-
-
-![](https://i.imgur.com/oBz8jBw.jpeg)
 
 
 ### Embedding matrix representation
