@@ -980,11 +980,12 @@ here is how the different hyperparameter values work in context:
 
 ### intro RNNs
 
-[**Recurrent neural networks**](https://developers.google.com/machine-learning/glossary#recurrent-neural-network) provide more context than N-grams. A recurrent neural network is a type of [**neural network**](https://developers.google.com/machine-learning/glossary#neural-network) that trains on a sequence of tokens. 
+[**Recurrent neural networks**](https://developers.google.com/machine-learning/glossary#recurrent-neural-network) provide more context than N-grams. A recurrent neural network is a type of [**neural network**](https://developers.google.com/machine-learning/glossary#neural-network) that trains on a sequence of tokens and has **sequential memory**, also called **hidden state**, which makes it well suited for these tasks:
 
-For example, a recurrent neural network can _gradually_ learn (and learn to ignore) selected context from each word in a sentence, kind of like you would when listening to someone speak. 
-
-A large recurrent neural network can gain context from a passage of several sentences.
+- **time series**: the more past data you have in a time series, the better it can predict the next entry in the time series.
+- **natural language**: Natural language follows a sequence, so Rn's are good at tasks that require sequential memory.
+	- For example, a recurrent neural network can _gradually_ learn (and learn to ignore) selected context from each word in a sentence, kind of like you would when listening to someone speak. 
+	- A large recurrent neural network can gain context from a passage of several sentences.
 
 
 > [!NOTE]
@@ -998,23 +999,188 @@ Here are the limitations of RNNs:
 
 - **token by token processing**: slower than transformers because RNNs cannot be parallelized. They can only process input sequentially, token by token.
 - **suffer vanishing gradient problem**: the gradient becomes small after repeated fractional multiplication, and becomes very slow to train.
-- **small context**: still have less context than transformers.
+- **small context - short term memory problem**: still have less context than transformers, because it suffers from the short-term memory problem of RNNs.
 
 #### how RNNs work - intuition
 
-RNNs are neural networks that are good at modeling sequence data
+RNNs maintain a hidden state for each processing layer, which gets updated sequentially with every new training sample, having an effect of "remembering" the previous training samples.
 
  RNNs intentionally run multiple times, where parts of each run feed into the next run. Specifically, hidden layers from the previous run provide part of the input to the same hidden layer in the next run. 
  
  Recurrent neural networks are particularly useful for evaluating sequences, so that the hidden layers can learn from previous runs of the neural network on earlier parts of the sequence.
 
-For example, the following figure shows a recurrent neural network that runs four times. 
+**architecture**
+
+An RNN is just an ANN with a few bells and whistles attached, but basically you just run it multiple times feed forward on sequential data.
+
+When running a RNN on a sequence like a time series, you feed in each time step sequentially into the network, and the outputs from each hidden layer carry over to the next feed forward to the network with the input being the next time step in the sequence.
+
+For example, the following figure shows a recurrent neural network that runs four times, which means it has 4 time steps.
 
 1. Notice that the values learned in the hidden layers from the first run become part of the input to the same hidden layers in the second run. 
 2. Similarly, the values learned in the hidden layer on the second run become part of the input to the same hidden layer in the third run. 
 3. In this way, the recurrent neural network gradually trains and predicts the meaning of the entire sequence rather than just the meaning of individual words.
 
 ![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
+
+**short-term memory problem**
+
+A main problem arising in RNNs is **short-term memory**, where newer training samples influence the hidden state much more than past training samples, causing general "memory loss" or in the context of natural language, "context loss."
+
+As the RNN processes more steps, it has trouble retaining the information from the previous steps and training samples.
+
+
+![](https://i.imgur.com/lddodkQ.jpeg)
+
+This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
+
+#### RNNs vs LSTM vs GRUs
+
+To mitigate the short-term memory problem, we created two types of RNNs, both of which implement a mechanism called **gates**, which allows them to learn long-term dependencies in a sequence by choosing how to modify the hidden state based on deciding which information is important to keep or throw away.
+
+
+- **LSTM**: long short-term memory network, has a cell state and three gates used to control the values of the hidden state and cell state outputted from each cell.
+- **GRU**: gated recurrent units, has no long-term cell state, and only uses two gates to update the hidden state.
+
+![](https://i.imgur.com/co6Lpxg.jpeg)
+
+
+here is how they stack up against each other:
+
+- **RNNs**: short-term memory but faster computation
+- **LSTM and GRU**: long-term memory but slower
+
+
+
+![](https://i.imgur.com/YwoLKAo.jpeg)
+
+### Basic RNN
+#### Math formalism
+
+Let's explore an example of trying to predict the next word in a sentence.
+
+The first thing you'll do in preprocessing is to tokenize the input sequence, convert each token into a word embedding.
+
+Here is the important notation of calculations within a single **cell** (calculations on a single time step in the sequence).
+
+- $x_t$: input at time step $t$. This can be a vector or scalar.
+	- $x_1$: corresponds to the first value in the sequence.
+- $h_{t-1}$: hidden state calculated from previous time step $t$. This can be a vector or scalar.
+	- $h_0$: corresponds to the initial hidden state, which we set to either zero or the zero vector initially (because of we add hidden state to step input)
+
+Then here is a high level overview covering the calculations of a single step in order to get the output and the next hidden state to feed into the next time step:
+
+1. Combine $x_t$ and $h_{t-1}$ together by adding them, then put them into a $\tanh$ function.
+
+![](https://i.imgur.com/DOQrA2N.jpeg)
+
+2. The output of that function is the new hidden state $h_t$, which will then be used in the feed forward of timestep $x_{t+1}$.
+
+$$h_t = \tanh(h_{t-1} + x_t)$$
+
+
+> [!NOTE]
+> Why $\tanh$?
+> ***
+> Because the $\tanh$ function squeezes values between -1 and 1, which eliminates the vanishing gradient problem that would either be caused by sigmoid.
+
+
+
+When adding a weight and bias, here is how it works:
+
+- $w_h$: a weight attached to the hidden state of a cell, so that's a parameter you can learn to control how much a hidden state of a specific cell contributes to the sequence.
+- $w_x$: a weight attached to the input of a cell, so that's a parameter you can learn to control how much an input at a specific time step contributes to the sequence.
+- $b$: bias for the cell.
+![](https://i.imgur.com/qlzrF86.jpeg)
+
+$$h_t = \tanh(w_h \cdot h_{t-1} + w_x \cdot x_t + b)$$
+
+### LSTM
+
+LSTM has these components in each cell:
+
+
+![](https://i.imgur.com/Bd7tr5Z.jpeg)
+
+
+Each gate uses a sigmoid activation function, which squeezes the output between 0 and 1, which is useful because 0 can eliminate the influence of any gate and prevent certain values from updating the cell state, which is semantically "forgetting."
+
+- **cell state**: think of this as the memory of a network, where the cell state is a shared component across all cells, and only gates can modify the cell state.
+- **forget gate**: represents what percentage to remember of the previous cell state, calculated as a function of the hidden state and input time step.
+	- The closer the output value is to 0, then it forgets the information more
+	- the closer the output value is to 1, it remembers it more.
+- **input gate**: calculates what percentage of the candidate value (normal RNN cell output) should be remembered (how much to update cell state by).
+- **output gate**: decides what the next hidden state should be, calculates $h_t$.
+
+
+
+
+Here is all the notation before we go in with the calculation:
+
+- $i_t$: input gate output, calculated as $i_t = \sigma(h_{t-1} + x_t)$
+- $c_{t-1}$: the cell state from the previous cell
+- $\hat c_t$: the candidate value to be the new cell state, which is the normal RNN output from a cell, calculated as $\hat c_t = \tanh(h_{t-1} + x_t)$
+- $f_t$: the forget gate output, calculated via $f_t = \sigma(h_{t-1} + x_t)$
+- $o_t$: the output gate output, calculated via $o_t = \sigma(h_{t-1} + x_t)$
+
+So here are the steps for a cell, which calculates these values we need to continue the feed forward: 
+
+- $c_t$: the new cell state outputted from the cell
+- $h_t$: the new hidden state outputted from the cell.
+
+
+![](https://i.imgur.com/YUyMpZS.jpeg)
+
+
+So:
+
+1. Calculate the forget gate output from the input vector and hidden state vector.
+
+$$f_t = \sigma(h_{t-1} + x_t)$$
+
+
+2. Calculate the input gate output via sigmoid and the candidate value via tanh of the concatenated input and hidden state vectors:
+
+$$i_t = \sigma(h_{t-1} + x_t)$$
+$$\hat c_t = \tanh(h_{t-1} + x_t)$$
+
+3. Calculate the new cell state $c_t$ as a weighted average of the previous cell state weighted by the forget gate output, and the candidate value $\hat c_t$ weighted by the input gate output.
+
+$$c_t = f_t \times c_{t-1} + i_t \times \hat c_t$$
+4. Calculate the output gate output $o_t$ and then use that to calculate the new hidden state value $h_t$:
+
+$$o_t = \sigma(h_{t-1} + x_t)$$
+$$h_t = o_t \times \tanh(c_t)$$
+
+
+
+### GRU
+
+While both _LSTMs_ (Long Short-Term Memory) and _GRUs_ (Gated Recurrent Units) were designed to mitigate the vanishing gradient problem found in vanilla recurrent neural networks, they differ in their internal complexity and information flow:
+
+- **Cell State:** 
+	- The _LSTM_ maintains a dedicated cell state that acts as a transport highway to carry information across the sequence. 
+	- The _GRU_ removes this separate cell state entirely, relying only on the hidden state to transfer information
+- **Gating Mechanisms:** 
+	- The _LSTM_ utilizes three distinct gates: a **forget gate** (to remove non-relevant data), an **input gate** (to add new information), and an **output gate** (to decide the next hidden state). 
+	- In contrast, the _GRU_ uses only two gates: an **update gate** (which combines the functions of the forget and input gates) and a **reset gate** (to determine how much previous information to forget) 
+
+
+In summary, a GRU is pretty much very similar to an LSTM, except for 3 major differences:
+
+1. **two gates**: has an update gate and a reset gate.
+2. **no cell state**: opts for updating the hidden state $h_t$ between each cell, using the update and reset gates to do so.
+3. **faster**: GRUs have less tensor operations than LSTMs, therefore they are slightly faster.
+
+Here are the two gates:
+
+- **update gate**: fulfills the role of the forget gate and input gate, which decides what information to forget and which to remember or update the hidden state with.
+- **reset gate**: controls how much past information to forget.
+
+
+![](https://i.imgur.com/8RSfi0w.jpeg)
+
+
 ### Autoregressive encoder-decoder
 
 An **RNN-based autoregressive encoder-decoder** is a sequence-to-sequence architecture that reads an input sequence with one [recurrent neural network (RNN)](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/lbu6s/understanding-language-models%3A-encoding-and-decoding-context-with-attention) (the **encoder**) and generates an output sequence one token at a time with another RNN (the **decoder**).

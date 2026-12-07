@@ -763,6 +763,7 @@ The following is what a typical loss curve looks like:
 - However, if the learning rate is too high, the model never converges, but instead bounces around the weights and bias that minimize the loss.
 
 The difference between the old model parameters and the new model parameters is proportional to the slope of the loss function multiplied by the learning rate.
+
 ### Batches, epoch, gradient descent types
 
 - **batch**: a small portion of a dataset

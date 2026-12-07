@@ -106,3 +106,14 @@ We use neural networks because of how their nonlinear activation functions in ea
 > A non-linear activation function is essential for a neural network to work. Otherwise, neural networks can only learn linear patterns.
 
 A linear function can only perform regression well on data that follows a linear relationship, and can only run binary classification tasks where the decision boundary can neatly separate the two classes with a single line.
+
+### Gradient descent
+
+#### vanishing gradient problem
+
+The **vanishing gradient problem** occurs in a neural network when the gradient is small, which causes the updates to also be small, which leads to training taking a longer time or even infinitely long because no updates are taking place.
+
+This problem occurs when the gradient of cost with respect to a layer of nodes is small on average, which causes the previous layer to have an even smaller gradient, and so on.
+
+This causes gradients to exponentially shrink as the network backpropagates, so the last layer gets sizeable updates while the first layer gets negligible tweaks or doesn't even update at all because its gradient is so small.
+
