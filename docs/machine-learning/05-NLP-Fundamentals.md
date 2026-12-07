@@ -867,7 +867,9 @@ Here are the limitations of RNNs:
 - **suffer vanishing gradient problem**: the gradient becomes small after repeated fractional multiplication, and becomes very slow to train.
 - **small context**: still have less context than transformers.
 
-### how RNNs work
+#### how RNNs work - intuition
+
+RNNs are neural networks that are good at modeling sequence data
 
  RNNs intentionally run multiple times, where parts of each run feed into the next run. Specifically, hidden layers from the previous run provide part of the input to the same hidden layer in the next run. 
  
@@ -906,6 +908,12 @@ here's how the two components work:
 
 Here is how the math works under the hood:
 
+### RNNs for image description
+
+RNNs can even be used to explain what an image represents via convolutional feature extraction and then using attention with an LSTM memory cell to output word by word generation of the image explanation.
+
+
+![](https://i.imgur.com/kXknVu0.jpeg)
 
 ## Transformers
 
