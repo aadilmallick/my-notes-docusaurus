@@ -49,269 +49,6 @@ However, each one-hot encoded vocab embedding is orthogonal to each other (have 
 ![](https://i.imgur.com/oBz8jBw.jpeg)
 
 
-
-
-## Word Embeddings
-
-### Why word embeddings
-
-
-**motivation**
-***
-
-
-We need a way to semantically represent words in a language so that a computer can "understand" a language mathematically. 
-
-This means we have to convert words into numbers, which is something a computer can understand. We call these word to number conversions as **embeddings**, and they must have these properties in order to be useful.
-
-Finding a word embedding is the idea of somehow representing the meaning of word with a vector of numbers. 
-
-Each word embedding will be highly dimensional, where each additional dimension acts like a different axis of meaning. For example:
-
-- The word **cats** has a large positive magnitude on the "animal" axis and "plural" axis, but a large negative magnitude on the "fruit" axis
-
-
-![](https://i.imgur.com/GZHSDEL.jpeg)
-
-
-
-**the limitations of one-hot encodings**
-
-Reviewing these one-hot encodings, you notice several problems with this representation of the data.
-
-- **Number of weights.** Large input vectors mean a huge number of [**weights**](https://developers.google.com/machine-learning/glossary#weight) for a [**neural network**](https://developers.google.com/machine-learning/glossary#neural-network). With M entries in your one-hot encoding, and N nodes in the first layer of the network after the input, the model has to train MxN weights for that layer.
-- **Number of datapoints.** The more weights in your model, the more data you need to train effectively.
-- **Amount of computation.** The more weights, the more computation required to train and use the model. It's easy to exceed the capabilities of your hardware.
-- **Amount of memory.** The more weights in your model, the more memory that is needed on the accelerators that train and serve it. Scaling this up efficiently is very difficult.
-- **Difficulty of supporting on-device machine learning (ODML).** If you're hoping to run your ML model on local devices (as opposed to serving them), you'll need to be focused on making your model smaller, and will want to decrease the number of weights.
-
-Embeddings are lower-dimensional representations of sparse data, encoding all the info from a one-hot encoded vector into a compact representation. 
-
-> [!NOTE]
-> Embeddings work better than one-hot encodings because they are basically lossless compression for one-hot encoded vectors - they represent the same data, just compacted to reduce the dimensionality of the ML model that uses embeddings.
-
-
-### Embedding similarity
-***
-
-In an embedding, the distance between any two items can be calculated mathematically, and can be interpreted as a measure of relative similarity between those two items.
-
-Word embedding similarity is embodied by subtracting vectors. Here is an example:
-
-$$ e_{man} - e_{woman} \approx e_{king} - e_{queen} $$
-
-A neural network that learns word embeddings would encode difference between words as a direction, like how the difference between a man and woman is the same difference as the difference between a king and queen, which is gender.
-
-Therefore you could encode the word “queen” like so:
-
-$$ e_{queen} = e_{king} - (e_{man} - e_{woman}) $$
-
-Another cool effect is that this works the exact same as analogies: *“man:woman as king:queen”.*
-
-Therefore there are two desirable properties of good word embeddings:
-
-- Words representing similar concepts will be closer together in the vector space.
-- Words representing different concepts will be farther away and have a lower similarity score.
-
-
-
-![](https://i.imgur.com/RnA7jp9.jpeg)
-
-
-
-
-#### **cosine similarity**
-***
-
-Cosine similarity uses the property of the dot product to measure how close two vectors are together in space.
-
-$$ sim(u, v) = \cos \theta = \frac{u \cdot v}{\| u \| \| v \|} $$
-
-> [!NOTE]
-> We use cosine similarity to measure how similar two word embeddings are because that metric works the same no matter the dimensionality.
-
-
-### Different types of embeddings
-
-After you train an embedding model to learn the semantic representations of words, then you can embed any token into an embedding.
-
-Computers only understand tokens, not words, since words are ambiguous.
-
-However, tokens are not ideal representations for the human language because you often have to split up words like "vocalization" into their semantic stems "vocal" + "ization" (if you didn't do this you would have a ginormous dictionary size), but you can then combine those token embeddings together through a specific **pooling method** (e.g. averaging the embeddings together) to achieve a semantic embedding representing the entire word.
-
-> [!NOTE]
-> A common misconception is that tokenizers split text by spaces. In reality, tokenizers break words into subword tokens so a fixed vocabulary can represent unfamiliar or complex words.
-
-![](https://i.imgur.com/fqe02HA.jpeg)
-We can do this for all types of sizes of text to achieve semantic representations for one or multiple tokens in a semantic language sense (words, sentences, paragraphs):
-
-- **token embedding**: when an embedding model takes in a token as input and spits out an embedding.
-- **Word embeddings:** Vectors that represent a whole word. When a word is split into multiple tokens, pooling those token vectors via some pooling method produces a single word embedding.
-- **Sentence embeddings:** Vectors that summarize a full sentence using similar combination steps over its parts.
-- **Document embeddings:** Vectors that represent longer texts, such as paragraphs or whole articles, in one fixed-size list of numbers.
-
-Basically, to build up from token embeddings to word embeddings and beyond, you just pool the embeddings together.
-
-
-
-![](https://i.imgur.com/gmYnheZ.jpeg)
-
-
-
-
-#### Pooling methods
-
-There are different ways to combine token embeddings to form a word embedding, which are called **pooling methods**:
-
-- **average pooling**: a naive heuristic that simply averages token embeddings together to form word, sentence, and document embeddings.
-	- **when it works well**: For short phrases or straightforward combinations where traits blend smoothly, an average acts like a center point between the parts. Early sentence encoders and bag-of-embeddings baselines used mean pooling for this reason.
-	- **When averaging breaks down:** Word order and grammar disappear when you take a plain average. The words `dog bites man` and `man bites dog` have the exact same average vector even though their meanings flip completely.
-- **attention pooling**: weighted average pooling for tokens based on their context weight to other tokens. This encodes semantic meaning much better than just naive average pooling.
-	- The token's vector is updated using surrounding tokens in the sentence before you read off the word's vector.
-	- For example, in _"river bank"_ vs. _"savings bank"_, surrounding words shift the token's vector in context rather than leaving it fixed like [Word2Vec](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/ch1aa/understanding-language-models%3A-\(word\)-embeddings).
-- **Weighted averaging (TF-IDF or importance weights):** Multiply each subword token vector by a weight before averaging so rare or more informative pieces count more than generic suffixes.
-
-> [!NOTE]
-> Averaging token embeddings is a fast, simple baseline for combining pieces of text, not a mathematically proven law of language.
-> 
-> Whether that average captures the true meaning of `vocalization` depends heavily on the model, the words, and the task. Sometimes it works well as a rough summary, and sometimes it blurs or distorts the meaning.
-
-#### Static vs Contextual embeddings
-
-This leads us to the two different ways we can create and use embeddings:
-
-- **static embeddings**: embeddings that are produced via an embeddings model, learned during training and then fixed in prod, where each token has a unique, fixed embedding representation.
-- **contextual embeddings**: embeddings that dynamically change via attention and transformers, encoding different semantic meaning based on the surrounding context of the token.
-
-One limitation of `word2vec` **static embedding** vectors is that words can mean different things in different contexts. "Yeah" means one thing on its own, but the opposite in the phrase "Yeah, right." "Post" can mean "mail," "to put in the mail," "earring backing," "marker at the end of a horse race," "postproduction," "pillar," "to put up a notice," "to station a guard or soldier," or "after," among other possibilities.
-
-**Contextual embeddings** were developed to address this limitation. Contextual embeddings allow a word to be represented by multiple embeddings that incorporate information about the surrounding words as well as the word itself. _Orange_ would have a different embedding for every unique sentence containing the word in the dataset.
-
-Here are some examples of embedding models that produce contextual embeddings:
-
-- **ELMo**: Some methods for creating contextual embeddings, like [ELMo](https://wikipedia.org/wiki/ELMo), take the static embedding of an example, such as the `word2vec` vector for a word in a sentence, and transform it by a function that incorporates information about the words around it. This produces a contextual embedding.
-- **BERT**: [BERT](https://developers.google.com/machine-learning/glossary#bert-bidirectional-encoder-representations-from-transformers) models mask part of the sequence that the model takes as input.
-- **Transformers**: Transformer models use a [self-attention](https://developers.google.com/machine-learning/glossary#self-attention-also-called-self-attention-layer) layer to weight the relevance of the other words in a sequence to each individual word. 
-	- They also add the relevant column from a **positional embedding matrix** (see [positional encoding](https://developers.google.com/machine-learning/glossary#positional-encoding)) to each previously learned token embedding, element by element, to produce the input embedding that is fed into the rest of the model for inference. 
-	- This **input embedding**, unique to each distinct textual sequence, is a contextual embedding.
-
-> [!NOTE]
-> Another common misconception is that contextual embeddings replace token embeddings completely. In practice, models still start with token embeddings and use layers like [self-attention](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/bpx95/self-attention) to refine them based on surrounding tokens.
-
-
-
-
-
-### Visualizing word embeddings and dimensionality reduction
-
-Good word embeddings will have similar words be closer together in the vector space and more different words farther apart. 
-
-To verify this is the case however, we need some way of projecting a multi-dimensional word embedding into two dimensions so we plot them on a cartesian coordinate space. Hint - **dimensionality reduction**.
-
-There are many mathematical techniques that capture the important structures of a high-dimensional space in a low-dimensional space. In theory, any of these techniques can be used to create an embedding for a machine learning system.
-
-- **TSNE**: for visualization
-- **PCA**: For example, [principal component analysis](https://wikipedia.org/wiki/Principal_component_analysis) (PCA) has been used to create word embeddings. Given a set of instances like [**bag of words**](https://developers.google.com/machine-learning/glossary#bag-of-words) vectors, PCA tries to find highly correlated dimensions that can be collapsed into a single dimension.
-
-
-
-
-
-
-### Embedding matrix representation
-
-**embedding matrix representation**
-
-We represent the matrix of word embeddings as a $d \times v$ matrix $E$, where $d$ is the dimensionality of the embedding and $v$ is the vocabulary length - as in all the words you’re trying to embed.
-
-- $o_{i}$: denotes the one-hot encoded vector of the $i$th word in the vocab
-- $e_{i}$: denotes the embedding of the $i$th word in the vocab
-
-The embedding matrix is useful because it lets us translate from one-hot encoded vectors to word embedding vectors:
-
-$$e_i = E o_i$$
-
-
-
-
-### Word embedding approaches overview
-
-#### Training embeddings overview
-
-Embeddings will usually be specific to the task, and differ from each other when the task differs. 
-
-> [!NOTE]
-> For example, the embeddings generated by a vegetarian versus non-vegetarian classification model will be different from the embeddings generated by a model that suggests dishes based on time of day or season. "Cereal" and "breakfast sausage" would probably be close together in the embedding space of a time-of-day model but far apart in the embedding space of a vegetarian versus non-vegetarian model, for example. 
-
-While embeddings differ from task to task, one task has some general applicability: predicting the context of a word. Models trained to predict the context of a word assume that words appearing in similar contexts are semantically related. For example, training data that includes the sentences "They rode a burro down into the Grand Canyon" and "They rode a horse down into the canyon" suggests that "horse" appears in similar contexts to "burro." 
-
-> [!NOTE]
-> It turns out that embeddings based on semantic similarity work well for many general language tasks.
-
-#### NNLM
-
-NNLMs try to deal with one-hot encoded words as word embeddings by taking the neural network approach to train on those one-hot encoded vectors.
-
-
-![](https://i.imgur.com/EBNgOcc.jpeg)
-
-Therefore the neural network architecture is as follows:
-
-- **input layer:** A $d$ (embedding dimensionality) long one-hot vector encoding the “context” word for a unigram architecture, or $nd$ dimensional one-hot vector for an n-gram architecture where you concatenate $n$ one-hot encoded vectors together.
-- **first layer:** A dense layer, which should be larger than the input layer as to not lose information.
-- **output layer:** A softmax layer of $d$ elements built to predict the target word from the context, where if element indexed $i$ has the largest probability in the distribution, then $o_i$ is the output.
-
-However, there are three main drawbacks to this approach:
-
-1. **computationally expensive**: With a vocab size of just 10,000, even a single hidden layer could mean hundreds of millions of parameters.
-2. **order is not encoded**: All one-hot encoded vectors are fed in at once to a dense layer, meaning order is not encoded at all.
-3. **training time is slow**
-#### Word2Vec
-
-While it's an older example, and largely superseded by other models, the **word2vec** model remains useful for illustration. 
-
-`word2vec` trains on a corpus of documents to obtain a single global embedding per word. When each word or data point has a single embedding vector, this is called a **static embedding**.
-
-Here is roughly how it works:
-
-**architecture**
-***
-We use a deep fully connected neural network for learning Word2Vec representations, where given an input one-hot encoded word, we try to predict the context around that word by setting up supervised pairs and then trying to predict those pairs.
-
-- **layer 1 - input layer** is the one-hot encoded representation of a word, with dimensionality $N$ in a dictionary with $N$ words.
-- **layer 2 - embedding layer**: linear layer with linear activation function, with dimensionality $d$ to represent a $d$ dimensional embedding (hyperparameter)
-- **layer 3 - hidden layer**: layer with nonlinear activation function
-- **layer 4 - output classification layer**: softmax layer of dimensionality $N$ to represent the probability of the next word. The node with the highest probability represents the index of the word in the dictionary that the model predicted as part of the context.
-
-This is a pretty simple neural network. So the effectiveness of Word2Vec comes from how we set up the data, meaning the skipgram pairs and the continuous bag of word pairs for putting in an input word and then getting and predicting the output word.
-
-After you train the network on skip-gram or CBOW pairs, now the embedding matrix of weights is located between the input layer and embedding layer, and that's the trained matrix you can use to convert one-hot encoded vectors into semantic embeddings.
-
-
-**skip-gram**
-
-When using skip-grams to set up data pairs, it works like so:
-
-1. Create a window size of odd size $w$, choose the middle word as the input word.
-2. Create multiple pairs using every other word captured within the window as the output word.
-3. Slide the window across the entire training set of text to get all your skip gram pairs.
-
-For a training corpus of $x$ words, you'll have give or take $wx$ supervised label data pairs to train on!
-
-
-![](https://i.imgur.com/q0VsMUc.jpeg)
-
-
-#### Glove
-
-
-
-### Word2Vec
-
-#### Token Semantics
-
-We often remove stop words like “is”, “or”, “both” because they don’t have a lot of semantic meaning and are context-specific. There is no point creating embeddings for those.
-
 ## Language models intro
 
 A [**language model**](https://developers.google.com/machine-learning/glossary#language-model) estimates the probability of a [**token**](https://developers.google.com/machine-learning/glossary#token) or sequence of tokens occurring within a longer sequence of tokens. A token could be a word, a subword (a subset of a word), or even a single character.
@@ -322,9 +59,14 @@ The evolution of language models is like so, where each one progressively uses c
 
 1. **N-gram**: frequency-based prediction of the next word given an $n-1$ length sequence of words as input.
 2. **Naive Bayes**: probabilistic-based and frequency prediction based on bayesian theory to predict the next word
-3. **recurrent neural network**: learns weights to create a "hidden state" of a sentence with each input feed forward, so it learns semantic context token by token
-4. **transformers**: via multi-head attention, parallelizes semantic encoding of each token from its surrounding context.
+3. **neural language models**: a fully-connected ANN that one-hot encodes n-grams, Concatenates them together and then feeds them in as input and then outputs softmax probability layer to find the next most likely word. 
+	- This is also used to train embeddings via treating the first hidden layer as the embedding matrix.
+4. **recurrent neural network**: learns weights to create a "hidden state" of a sentence with each input feed forward, so it learns semantic context token by token
+5. **transformers**: via multi-head attention, parallelizes semantic encoding of each token from its surrounding context.
 
+Basically, any language model's task is given an input word or words, to predict the next word:
+
+![](https://jalammar.github.io/images/word2vec/language_model_blackbox_output_vector.png)
 ### N-gram
 
 #### Problem statement
@@ -842,6 +584,397 @@ At its heart, the algorithm calculates the probability that a piece of data belo
 - **con - naive**: It is called "Naive" because it makes a simplifying assumption: it treats the occurrence of each word in the email as **independent** of all other words. 
 - **pro - computationally efficient**: While in reality, word order and context matter, this assumption makes the algorithm **computationally efficient** and surprisingly effective for text classification
 - **pro - becomes more accurate with more predictors**: as more independent predictors are added, the accuracy of this algorithm goes up.
+
+
+
+## Word Embeddings
+
+### Why word embeddings
+
+
+**motivation**
+***
+
+
+We need a way to semantically represent words in a language so that a computer can "understand" a language mathematically. 
+
+This means we have to convert words into numbers, which is something a computer can understand. We call these word to number conversions as **embeddings**, and they must have these properties in order to be useful.
+
+Finding a word embedding is the idea of somehow representing the meaning of word with a vector of numbers. 
+
+Each word embedding will be highly dimensional, where each additional dimension acts like a different axis of meaning. For example:
+
+- The word **cats** has a large positive magnitude on the "animal" axis and "plural" axis, but a large negative magnitude on the "fruit" axis
+
+
+![](https://i.imgur.com/GZHSDEL.jpeg)
+
+
+
+**the limitations of one-hot encodings**
+
+Reviewing these one-hot encodings, you notice several problems with this representation of the data.
+
+- **Number of weights.** Large input vectors mean a huge number of [**weights**](https://developers.google.com/machine-learning/glossary#weight) for a [**neural network**](https://developers.google.com/machine-learning/glossary#neural-network). With M entries in your one-hot encoding, and N nodes in the first layer of the network after the input, the model has to train MxN weights for that layer.
+- **Number of datapoints.** The more weights in your model, the more data you need to train effectively.
+- **Amount of computation.** The more weights, the more computation required to train and use the model. It's easy to exceed the capabilities of your hardware.
+- **Amount of memory.** The more weights in your model, the more memory that is needed on the accelerators that train and serve it. Scaling this up efficiently is very difficult.
+- **Difficulty of supporting on-device machine learning (ODML).** If you're hoping to run your ML model on local devices (as opposed to serving them), you'll need to be focused on making your model smaller, and will want to decrease the number of weights.
+
+Embeddings are lower-dimensional representations of sparse data, encoding all the info from a one-hot encoded vector into a compact representation. 
+
+> [!NOTE]
+> Embeddings work better than one-hot encodings because they are basically lossless compression for one-hot encoded vectors - they represent the same data, just compacted to reduce the dimensionality of the ML model that uses embeddings.
+
+
+### Embedding similarity
+***
+
+In an embedding, the distance between any two items can be calculated mathematically, and can be interpreted as a measure of relative similarity between those two items.
+
+Word embedding similarity is embodied by subtracting vectors. Here is an example:
+
+$$ e_{man} - e_{woman} \approx e_{king} - e_{queen} $$
+
+A neural network that learns word embeddings would encode difference between words as a direction, like how the difference between a man and woman is the same difference as the difference between a king and queen, which is gender.
+
+Therefore you could encode the word “queen” like so:
+
+$$ e_{queen} = e_{king} - (e_{man} - e_{woman}) $$
+
+Another cool effect is that this works the exact same as analogies: *“man:woman as king:queen”.*
+
+![](https://jalammar.github.io/images/word2vec/king-analogy-viz.png)
+
+Therefore there are two desirable properties of good word embeddings:
+
+- Words representing similar concepts will be closer together in the vector space.
+- Words representing different concepts will be farther away and have a lower similarity score.
+
+
+
+![](https://i.imgur.com/RnA7jp9.jpeg)
+
+
+
+
+#### **cosine similarity**
+***
+
+Cosine similarity uses the property of the dot product to measure how close two vectors are together in space.
+
+$$ sim(u, v) = \cos \theta = \frac{u \cdot v}{\| u \| \| v \|} $$
+
+> [!NOTE]
+> We use cosine similarity to measure how similar two word embeddings are because that metric works the same no matter the dimensionality.
+
+
+### Different types of embeddings
+
+After you train an embedding model to learn the semantic representations of words, then you can embed any token into an embedding.
+
+Computers only understand tokens, not words, since words are ambiguous.
+
+However, tokens are not ideal representations for the human language because you often have to split up words like "vocalization" into their semantic stems "vocal" + "ization" (if you didn't do this you would have a ginormous dictionary size), but you can then combine those token embeddings together through a specific **pooling method** (e.g. averaging the embeddings together) to achieve a semantic embedding representing the entire word.
+
+> [!NOTE]
+> A common misconception is that tokenizers split text by spaces. In reality, tokenizers break words into subword tokens so a fixed vocabulary can represent unfamiliar or complex words.
+
+![](https://i.imgur.com/fqe02HA.jpeg)
+We can do this for all types of sizes of text to achieve semantic representations for one or multiple tokens in a semantic language sense (words, sentences, paragraphs):
+
+- **token embedding**: when an embedding model takes in a token as input and spits out an embedding.
+- **Word embeddings:** Vectors that represent a whole word. When a word is split into multiple tokens, pooling those token vectors via some pooling method produces a single word embedding.
+- **Sentence embeddings:** Vectors that summarize a full sentence using similar combination steps over its parts.
+- **Document embeddings:** Vectors that represent longer texts, such as paragraphs or whole articles, in one fixed-size list of numbers.
+
+Basically, to build up from token embeddings to word embeddings and beyond, you just pool the embeddings together.
+
+
+
+![](https://i.imgur.com/gmYnheZ.jpeg)
+
+
+
+
+#### Pooling methods
+
+There are different ways to combine token embeddings to form a word embedding, which are called **pooling methods**:
+
+- **average pooling**: a naive heuristic that simply averages token embeddings together to form word, sentence, and document embeddings.
+	- **when it works well**: For short phrases or straightforward combinations where traits blend smoothly, an average acts like a center point between the parts. Early sentence encoders and bag-of-embeddings baselines used mean pooling for this reason.
+	- **When averaging breaks down:** Word order and grammar disappear when you take a plain average. The words `dog bites man` and `man bites dog` have the exact same average vector even though their meanings flip completely.
+- **attention pooling**: weighted average pooling for tokens based on their context weight to other tokens. This encodes semantic meaning much better than just naive average pooling.
+	- The token's vector is updated using surrounding tokens in the sentence before you read off the word's vector.
+	- For example, in _"river bank"_ vs. _"savings bank"_, surrounding words shift the token's vector in context rather than leaving it fixed like [Word2Vec](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/ch1aa/understanding-language-models%3A-\(word\)-embeddings).
+- **Weighted averaging (TF-IDF or importance weights):** Multiply each subword token vector by a weight before averaging so rare or more informative pieces count more than generic suffixes.
+
+> [!NOTE]
+> Averaging token embeddings is a fast, simple baseline for combining pieces of text, not a mathematically proven law of language.
+> 
+> Whether that average captures the true meaning of `vocalization` depends heavily on the model, the words, and the task. Sometimes it works well as a rough summary, and sometimes it blurs or distorts the meaning.
+
+#### Static vs Contextual embeddings
+
+This leads us to the two different ways we can create and use embeddings:
+
+- **static embeddings**: embeddings that are produced via an embeddings model, learned during training and then fixed in prod, where each token has a unique, fixed embedding representation.
+- **contextual embeddings**: embeddings that dynamically change via attention and transformers, encoding different semantic meaning based on the surrounding context of the token.
+
+One limitation of `word2vec` **static embedding** vectors is that words can mean different things in different contexts. "Yeah" means one thing on its own, but the opposite in the phrase "Yeah, right." "Post" can mean "mail," "to put in the mail," "earring backing," "marker at the end of a horse race," "postproduction," "pillar," "to put up a notice," "to station a guard or soldier," or "after," among other possibilities.
+
+**Contextual embeddings** were developed to address this limitation. Contextual embeddings allow a word to be represented by multiple embeddings that incorporate information about the surrounding words as well as the word itself. _Orange_ would have a different embedding for every unique sentence containing the word in the dataset.
+
+Here are some examples of embedding models that produce contextual embeddings:
+
+- **ELMo**: Some methods for creating contextual embeddings, like [ELMo](https://wikipedia.org/wiki/ELMo), take the static embedding of an example, such as the `word2vec` vector for a word in a sentence, and transform it by a function that incorporates information about the words around it. This produces a contextual embedding.
+- **BERT**: [BERT](https://developers.google.com/machine-learning/glossary#bert-bidirectional-encoder-representations-from-transformers) models mask part of the sequence that the model takes as input.
+- **Transformers**: Transformer models use a [self-attention](https://developers.google.com/machine-learning/glossary#self-attention-also-called-self-attention-layer) layer to weight the relevance of the other words in a sequence to each individual word. 
+	- They also add the relevant column from a **positional embedding matrix** (see [positional encoding](https://developers.google.com/machine-learning/glossary#positional-encoding)) to each previously learned token embedding, element by element, to produce the input embedding that is fed into the rest of the model for inference. 
+	- This **input embedding**, unique to each distinct textual sequence, is a contextual embedding.
+
+> [!NOTE]
+> Another common misconception is that contextual embeddings replace token embeddings completely. In practice, models still start with token embeddings and use layers like [self-attention](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/bpx95/self-attention) to refine them based on surrounding tokens.
+
+
+
+
+### Word embeddings in production
+#### Visualizing word embeddings and dimensionality reduction
+
+Good word embeddings will have similar words be closer together in the vector space and more different words farther apart. 
+
+To verify this is the case however, we need some way of projecting a multi-dimensional word embedding into two dimensions so we plot them on a cartesian coordinate space. Hint - **dimensionality reduction**.
+
+There are many mathematical techniques that capture the important structures of a high-dimensional space in a low-dimensional space. In theory, any of these techniques can be used to create an embedding for a machine learning system.
+
+- **TSNE**: for visualization
+- **PCA**: For example, [principal component analysis](https://wikipedia.org/wiki/Principal_component_analysis) (PCA) has been used to create word embeddings. Given a set of instances like [**bag of words**](https://developers.google.com/machine-learning/glossary#bag-of-words) vectors, PCA tries to find highly correlated dimensions that can be collapsed into a single dimension.
+
+
+#### Token Semantics
+
+We often remove stop words like “is”, “or”, “both” because they don’t have a lot of semantic meaning and are context-specific. There is no point creating embeddings for those.
+
+
+
+### Word embedding approaches overview
+
+#### Training embeddings overview
+
+Embeddings will usually be specific to the task, and differ from each other when the task differs. 
+
+> [!NOTE]
+> For example, the embeddings generated by a vegetarian versus non-vegetarian classification model will be different from the embeddings generated by a model that suggests dishes based on time of day or season. "Cereal" and "breakfast sausage" would probably be close together in the embedding space of a time-of-day model but far apart in the embedding space of a vegetarian versus non-vegetarian model, for example. 
+
+While embeddings differ from task to task, one task has some general applicability: predicting the context of a word. Models trained to predict the context of a word assume that words appearing in similar contexts are semantically related. For example, training data that includes the sentences "They rode a burro down into the Grand Canyon" and "They rode a horse down into the canyon" suggests that "horse" appears in similar contexts to "burro." 
+
+> [!NOTE]
+> It turns out that embeddings based on semantic similarity work well for many general language tasks.
+
+#### NNLM and embedding matrix
+
+NNLMs are neural network language models, whose task is given an input one-hot encoded word(s), try to predict the next word.
+
+The fun fact is we can actually learn an **embedding matrix** representation to find semantic embeddings for each of the one-hot encoded vectors we train on, just by virtue of training this language model approach.
+
+
+
+![](https://i.imgur.com/EBNgOcc.jpeg)
+
+Therefore the neural network architecture is as follows:
+
+- **input layer:** A $d$ (embedding dimensionality) long one-hot vector encoding the “context” word for a unigram architecture, or $nd$ dimensional one-hot vector for an n-gram architecture where you concatenate $n$ one-hot encoded vectors together.
+- **first layer (embedding layer):** A dense layer, which can either be larger than the input layer as to not lose information, or smaller to condense information.
+- **output layer:** A softmax layer of $d$ elements built to predict the target word from the context, where if element indexed $i$ has the largest probability in the distribution, then $o_i$ is the output.
+
+However, there are three main drawbacks to this approach:
+
+1. **computationally expensive**: With a vocab size of just 10,000, even a single hidden layer could mean hundreds of millions of parameters.
+2. **order is not encoded**: All one-hot encoded vectors are fed in at once to a dense layer, meaning order is not encoded at all.
+3. **training time is slow**
+
+**training approach**
+
+The NNLM approach is to train on n-grams with a sliding window of size $n-1$, where each window contributes 1 training sample to train on:
+
+![](https://jalammar.github.io/images/word2vec/lm-sliding-window-4.png)
+
+**embedding matrix**
+
+After training is over, the weights between the input layer and the embedding layer are called the **embedding matrix** because they will have learned how to encode the semantic meaning of individual words.
+
+Multiplying a one-hot encoded word by its learned embedding matrix will output its unique **static embedding**.
+
+We represent the matrix of word embeddings as a $d \times v$ matrix $E$, where $d$ is the dimensionality of the embedding and $v$ is the vocabulary length - as in all the words you’re trying to embed.
+
+- $o_{i}$: denotes the one-hot encoded vector of the $i$th word in the vocab
+- $e_{i}$: denotes the embedding of the $i$th word in the vocab
+
+The embedding matrix is useful because it lets us translate from one-hot encoded vectors to word embedding vectors:
+
+$$e_i = E o_i$$
+
+
+### Word2Vec
+
+While it's an older example, and largely superseded by other models, the **word2vec** model remains useful for illustration. 
+
+`word2vec` trains on a corpus of documents to obtain a single global embedding per word, much like an NNLM approach.
+
+> [!NOTE]
+> When each word or data point has a single embedding vector, this is called a **static embedding**.
+
+
+Word2Vec differs from an NNLM in two major ways:
+
+1. **model architecture**: Word2Vec has two main approaches it can use to learn an embedding matrix:
+	- **NNLM approach**: uses NNLM for training on next-word prediction, which learns the embedding matrix as a byproduct.
+	- **SGNS + NNLM approach**: opts for a two-tiered approach where it first trains the embeddings via skip-gram with negative sampling, and then uses an NNLM to train on next-word prediction.
+2. **training approach**: Word2Vec generates $w$ training samples per window, and focuses on *surrounding context* rather than *sequential context*, which produces $w$ times as much data compared to an NNLM approach
+
+> [!IMPORTANT]
+> So basically, the effectiveness of Word2Vec comes not from the model architecture that generates the embedding matrix, but rather the quantity and quality of data it ingests via skip-gram and CBOW techniques.
+
+Here is roughly how it works:
+
+
+#### **architecture with NNLM**
+***
+We use a deep fully connected neural network for learning Word2Vec representations, where given an input one-hot encoded word, we try to predict the context around that word by setting up supervised pairs and then trying to predict those pairs.
+
+- **layer 1 - input layer** is the one-hot encoded representation of a word, with dimensionality $N$ in a dictionary with $N$ words.
+- **layer 2 - embedding layer**: linear layer with linear activation function, with dimensionality $d$ to represent a $d$ dimensional embedding (hyperparameter)
+- **layer 3 - hidden layer**: layer with nonlinear activation function
+- **layer 4 - output classification layer**: softmax layer of dimensionality $N$ to represent the probability of the next word. The node with the highest probability represents the index of the word in the dictionary that the model predicted as part of the context.
+
+This is a pretty simple neural network. So the effectiveness of Word2Vec comes from how we set up the data, meaning the skipgram pairs and the continuous bag of word pairs for putting in an input word and then getting and predicting the output word.
+
+After you train the network on skip-gram or CBOW pairs, now the embedding matrix of weights is located between the input layer and embedding layer, and that's the trained matrix you can use to convert one-hot encoded vectors into semantic embeddings.
+
+**training approach for the embedding matrix**
+
+1. Given an n-gram, one-hot encode it, find the appropriate embeddings via the existing randomly initialized embedding matrix of the NNLM, concatenate them, and then feed-forward it through the NNLM to get the softmax output.
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-2.png)
+2. Via supervised learning, calculate the error as the true one-hot encoded word minus the softmax prediction vector.
+
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-5.png)
+
+#### **skip-gram**
+
+When using skip-grams to set up data pairs, it works like so:
+
+1. Create a window size of odd size $w$, choose the middle word as the input word.
+2. Create multiple pairs using every other word captured within the window as the output word.
+3. Slide the window across the entire training set of text to get all your skip gram pairs.
+
+For a training corpus of $x$ words, you'll have give or take $wx$ supervised label data pairs to train on!
+
+
+![](https://i.imgur.com/q0VsMUc.jpeg)
+
+Here's another example of how skip-grams creates training labels:
+
+![](https://jalammar.github.io/images/word2vec/skipgram-sliding-window-4.png)
+
+#### Skip-gram with negative sampling
+
+The third layer in an NNLM is very computationally expensive. Follow this logic:
+
+1. Say you have embedding dimensionality $d$, which is the number of nodes in the embedding layer.
+2. Say you have dictionary size $x$, which means the softmax output layer will have $x$ nodes.
+3. Thus the third step, projecting to the softmax layer, is very expensive because it requires computation with $dx$ weights.
+
+The third step is very expensive from a computational point of view – especially knowing that we will do it once for every training sample in our dataset (easily tens of millions of times). We need to do something to improve performance.
+
+One way is to split our target into two steps:
+
+1. Generate high-quality word embeddings (Don’t worry about next-word prediction).
+2. Use these high-quality embeddings to train a language model (to do next-word prediction).
+
+We can accomplish step 1 with **skip-gram with negative sampling**, also known as SGNS.
+
+To generate high-quality embeddings using a high-performance model, we can switch the model’s task from predicting a neighboring word:
+
+
+
+![](https://i.imgur.com/CfgNwPW.jpeg)
+
+Rather than computing a softmax over an entire vocabulary of tens of thousands or millions of words on every step, SGNS contrasts real neighboring word pairs (**positive examples**) against randomly drawn non-neighbor words (**negative examples**) using logistic regression ([noise-contrastive estimation](http://proceedings.mlr.press/v9/gutmann10a/gutmann10a.pdf)).
+
+This simple switch changes the model we need from a neural network, to a logistic regression model – thus it becomes much simpler and much faster to calculate.
+
+We still use skip-gram for dataset generation, but the labels become binary classification via logistic regression:
+
+- `1`: predicts positive if the words are neighbors.
+- `0`: predicts negative if the words are not neighbors.
+
+![](https://i.imgur.com/fdYLAYl.jpeg)
+
+
+> [!WARNING]
+> This can now be computed at blazing speed – processing millions of examples in minutes. But there’s one loophole we need to close. If all of our examples are positive (target: 1), we open ourself to the possibility of a smartass model that always returns 1 – achieving 100% accuracy, but learning nothing and generating garbage embeddings.
+
+
+To address this, we need to introduce _negative samples_ to our dataset – samples of words that are not neighbors. Our model needs to return 0 for those samples. Now that’s a challenge that the model has to work hard to solve – but still at blazing fast speed.
+
+For each sample in our dataset, we add a corresponding **negative sample**, which has the output word randomly sampled from the dictionary (and not in the window).
+
+![](https://jalammar.github.io/images/word2vec/skipgram-with-negative-sampling.png)
+
+
+**training process**
+
+Here is the preprocessing steps
+
+1. **preprocess text**: Before the training process starts, we pre-process the text we’re training the model against. In this step, we determine the size of our vocabulary (we’ll call this `vocab_size`, think of it as, say, 10,000) and which words belong to it.
+2. **determine embedding size**: At the start of the training phase, we create two matrices – an `Embedding` matrix and a `Context` matrix. These two matrices have an embedding for each word in our vocabulary (So `vocab_size` is one of their dimensions). The second dimension is how long we want each embedding to be (`embedding_size` – 300 is a common value, but we’ve looked at an example of 50 earlier in this post).
+
+Now from this we have two important matrices we create and randomly initialize, but we will learn them later.
+
+Each matrix has dimensions $v \times d$, where $v$ corresponds to the vocab size, and $d$ corresponds to the embedding dimensionality:
+
+- **Embedding matrix**: embeds input words in training pairs. 
+	- This is what we want to learn via training.
+- **Context matrix**: embeds context words in training pairs. 
+	- This is discarded after training.
+
+![](https://jalammar.github.io/images/word2vec/word2vec-lookup-embeddings.png)
+
+Now for every training pair, here is how feedforward and backprop works:
+
+1. SGNS computes their dot product and passes it through a [sigmoid](https://jalammar.github.io/feedforward-neural-networks-visual-interactive/#sigmoid-visualization) function to produce a score between `0` and `1`. For the sake of mathematical notation, let the following:
+	- $e_i$: the current input embedding calculated from the embedding matrix.
+	- $c_{i,j}$: the $j$th context embedding associated with the $e_i$ training sample.
+
+$$\text{score} = \sigma(e_i \cdot c_{i, j})$$
+
+2. The score is compared to the true label to get an error
+
+$$error = target - score$$
+
+![](https://jalammar.github.io/images/word2vec/word2vec-training-error.png)
+
+
+3. Update the model parameters via gradient descent, which will improve the input embeddings and context embeddings that were used in that feed-forward setp.
+
+![](https://jalammar.github.io/images/word2vec/word2vec-training-update.png)
+
+**hyperparameters**
+
+here is how the different hyperparameter values work in context:
+
+- **Window size:** Smaller windows (such as `2` to `15`, with `5` as the [Gensim](https://radimrehurek.com/gensim/) default) capture syntactic interchangeability and local grammar (where even antonyms share contexts), whereas larger windows (`15` to `50+`) capture broader topical relatedness.
+    
+- **Number of negative samples ($k$):** Typically `5` to `20` on smaller corpora and `2` to `5` on massive corpora (`5` is the Gensim default).
+
+
+### Glove
+
+
+
+
+
 
 ## RNNs
 
