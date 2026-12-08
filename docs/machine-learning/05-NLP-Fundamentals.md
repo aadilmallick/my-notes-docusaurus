@@ -1180,6 +1180,14 @@ Here are the two gates:
 
 ![](https://i.imgur.com/8RSfi0w.jpeg)
 
+Based on this diagram, here is the mathematical formalism:
+
+- **Update Gate ($z_t$):** This gate decides how much of the past information (from ) to keep versus how much new information (from input ) to add. It uses a sigmoid activation function.  
+    
+- **Reset Gate ($r_t$):** This gate determines how much of the previous hidden state should be forgotten.  
+    
+- **Candidate Hidden State ):** This represents the new information being computed, incorporating the reset gate's influence on the previous state.  
+
 
 ### Autoregressive encoder-decoder
 
