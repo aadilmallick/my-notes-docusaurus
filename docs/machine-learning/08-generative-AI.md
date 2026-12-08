@@ -56,9 +56,19 @@ The generator can only generate photos of the same type that the discriminator w
 
 ## LLMs
 
-### State of LLMs today
+### How LLMs work
 
-#### Supervised fine-tuning and RLHF
+Encoder-decoder models using RNNs or transformers historically were used for machine translation (translating form one language to another).
+
+LLMs are sophisticated next-word predictors that use the decoder-only transformer architecture auto-regressively (predict one token at a time) and are trained on millions of tokens.
+
+At a high level, LLMs are just calculating the probability of the next token given a sequence of tokens, and the decoder-only transformer architecture is what calculates that posterior:
+
+
+![](https://i.imgur.com/9EgrABL.jpeg)
+
+
+### Supervised fine-tuning and RLHF
 
 In order to get LLMs to follow instructions, OpenAI released a paper that showed that adding supervised learning and RLHF allows LLMs to achieve better results when following instructions.
 
@@ -79,9 +89,9 @@ In order to get LLMs to follow instructions, OpenAI released a paper that showed
 
 ![](https://i.imgur.com/blomlGL.jpeg)
 
+#### Supervised fine-tuning
 
-
-**RHLF**
+#### **RHLF** as preference alignment
 
 Reinforcement learning from human feedback (RLHF) is a training method used to make large language models better at following instructions and producing helpful, safe outputs. Here's how it works:  
   
@@ -90,6 +100,10 @@ Reinforcement learning from human feedback (RLHF) is a training method used to m
 2. Human labelers rank these responses based on quality, safety, and how well they follow instructions.
 3. A reward model is trained to predict these human preferences.
 4. The original model is then optimized using reinforcement learning, guided by this reward model, to produce outputs that get higher human approval.
+
+
+
+### State of LLMs today
 
 #### LLM scaling laws
 

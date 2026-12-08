@@ -48,7 +48,12 @@ However, each one-hot encoded vocab embedding is orthogonal to each other (have 
 
 ![](https://i.imgur.com/oBz8jBw.jpeg)
 
+#### Special tokens
 
+Tokenizers often have special tokens:
+
+- `<EOS>` : end of sentence token, used to mark the end of a sentence.
+- `<UNK>` : used to denote an unknown word not in the vocabulary.
 ## Language models intro
 
 A [**language model**](https://developers.google.com/machine-learning/glossary#language-model) estimates the probability of a [**token**](https://developers.google.com/machine-learning/glossary#token) or sequence of tokens occurring within a longer sequence of tokens. A token could be a word, a subword (a subset of a word), or even a single character.
@@ -67,6 +72,29 @@ The evolution of language models is like so, where each one progressively uses c
 Basically, any language model's task is given an input word or words, to predict the next word:
 
 ![](https://jalammar.github.io/images/word2vec/language_model_blackbox_output_vector.png)
+
+### Mathematical formalism
+
+Language models take in a sentence and calculate the probability of that sentence occurring in the real word out of all possible sentences, like $P(sentence)$.
+
+> [!NOTE]
+> The mathematical way to look at a language model is that it models the probability of observing a particular sequence of words.
+
+The basic model of a language model is just conditional probability: the probability of three words occurring in a sequence is as follows:
+
+$$  
+P(y^{<1>}, y^{<2>}, y^{<3>} ) = P(y^{<1>})P(y^{<2>}|y^{<1>})P(y^{<3>}|y^{<2>},y^{<1>})  
+$$
+
+- **RNNs as language models**: Each output timestep outputs a softmax probability for the next most likely token. The recurrent network is a one-to-many model (see [[#Sequence to sequence notation]]) where we just copy the output from the previous timestep and use that as input for the next timestep.
+
+### Character vs word models
+
+Character LMs basically split up each word into individual characters and instead model the probability of a sequence of characters instead of a sequence of words.
+
+- **pros:** Since you are predicting characters instead of words, your vocabulary is small and there are no unknown words.
+- **cons:** More computationally expensive and does not capture long-range dependencies like grammar in a sentence.
+
 ### N-gram
 
 #### Problem statement
@@ -995,25 +1023,97 @@ here is how the different hyperparameter values work in context:
 > 
 > Recurrent neural networks evaluate information "token by token." In contrast, large language models—the topic of the next section—can evaluate the whole context at once.
 
-Here are the limitations of RNNs:
-
-- **token by token processing**: slower than transformers because RNNs cannot be parallelized. They can only process input sequentially, token by token.
-- **suffer vanishing gradient problem**: the gradient becomes small after repeated fractional multiplication, and becomes very slow to train.
-- **small context - short term memory problem**: still have less context than transformers, because it suffers from the short-term memory problem of RNNs.
-
 #### how RNNs work - intuition
 
-RNNs maintain a hidden state for each processing layer, which gets updated sequentially with every new training sample, having an effect of "remembering" the previous training samples.
+Recurrent neural networks are particularly useful for evaluating sequences, so that the hidden layers can learn from previous runs of the neural network on earlier parts of the sequence.
 
- RNNs intentionally run multiple times, where parts of each run feed into the next run. Specifically, hidden layers from the previous run provide part of the input to the same hidden layer in the next run. 
- 
- Recurrent neural networks are particularly useful for evaluating sequences, so that the hidden layers can learn from previous runs of the neural network on earlier parts of the sequence.
+Here are some of the attributes of RNNs:
 
-**architecture**
+- **encode hidden state that acts as "memory"**: RNNs maintain a hidden state for each processing layer, which gets updated sequentially with every new training sample, having an effect of "remembering" the previous training samples.
+	- RNNs intentionally run multiple times, where parts of each run feed into the next run. Specifically, hidden layers from the previous run provide part of the input to the same hidden layer in the next run. 
 
-An RNN is just an ANN with a few bells and whistles attached, but basically you just run it multiple times feed forward on sequential data.
 
-When running a RNN on a sequence like a time series, you feed in each time step sequentially into the network, and the outputs from each hidden layer carry over to the next feed forward to the network with the input being the next time step in the sequence.
+#### Sequence to sequence notation
+
+RNNs are **sequence to sequence** models, meaning that they take in a sequence $x$ as input and then output a sequence $y$, and the length of the sequences can be different.
+
+here are some use cases:
+
+- **speech recognition**: input $x$ is binary speech data, output $y$ is a sequence of words/tokens.
+- **music generation**: input $x$ is an empty sequence, output $y$ is a sequence of midi data.
+- **sentiment classification**: input $x$ is a sequence of tokens, output $y$ is a positive sentiment rating from 1-5.
+- **machine translation**: input $x$ is tokens from one language, output $y$ is a sequence of tokens in another language.
+- **named entity recognition**: input $x$ is a sequence of tokens, output $y$ is a subset of that sequence of tokens.
+	- Purpose is to find named entities and proper nouns within a sentence.
+
+
+![](https://i.imgur.com/HQM1idX.jpeg)
+
+
+The notation is as follows, where we use angle brackets like `<t>` to refer to data at a timestep and parenthesis like `(i)` to refer to a training sample.
+
+- $T_x$: the length of the input sequence
+	-  $T_x^{(i)}$: the length of input sequence of the $i$th training sample
+- $T_y$: the length of the output sequence
+	-  $T_y^{(i)}$: the length of output sequence of the $i$th training sample
+- $x^{<t>}$: the input data at the $t$th timestep. 
+	- $x^{<t>(i)}$: the input data at the $t$th timestep of training sample $i$
+- $y^{<t>}$: the output data at the $t$th timestep
+	- $y^{<t>(i)}$: the output data at the $t$th timestep of training sample $i$
+
+> [!IMPORTANT]
+> The important rule you must understand when it comes to the dimensionality of a time step value is that the time step value in a sequence must have the same dimensionality across all training samples and across all time steps. 
+> 
+> But the actual sequence length can differ because the only thing the sequence length of a training sample changes is how many times you recalculate the cell.
+
+- All $x^{<t>}$ must have the same dimension across all training samples, but $T_x^{(i)}$ can differ across training samples.
+- All $y^{<t>}$ must have the same dimension across all training samples, but $T_y^{(i)}$ can differ across training samples.
+
+Let's explore an example with named entity recognition using this problem scoping:
+
+1. Let $T_x = T_y$
+2. $x$ should be the original sequence of tokens (the sentence), where every $x^{<t>}$ is a token.
+3. $y$ should be a binary classification sequence where the positive class predicts the time step $t$ being a proper noun:
+	- If $y^{<t>} = 0$, then that means the RNN predicts the token $x^{<t>}$ to not be a proper noun (no named entity)
+	- If $y^{<t>} = 1$, then that means the RNN predicts the token $x^{<t>}$ to be a proper noun (recognized named entity)
+
+
+![](https://i.imgur.com/dsPocYV.jpeg)
+
+Based on sequence length, there are three different types of RNN architectures:
+
+- **many to many:** Where both the input and output have multiple timesteps, and more specifically, $T_x = T_y$
+    - When $T_x \ne T_y$, you could do tasks like language translation where input and output sentences may have different lengths.
+- **many to one:** A sequence of input data produces a single output, like text sentiment analysis. Only the last timestep produces an output.
+- **one to many:** Music generation
+    - The input goes into the network for only the first time step, and the input at each time step will just be the output from the last time step.
+    - $x^{<t>} = y^{<t-1>}$
+#### **architecture**
+
+To understand the architecture of an RNN, we should compare it to why it wouldn't work with an ANN architecture, for two reasons:
+
+1. **input and output sequence lengths vary across training samples**: training samples can have different input and output lengths, so a fixed ANN architecture can't handle those kinds of varying node sizes.
+	- You could try to mitigate with padding to match the largest sequence size for both input and output, but that would just leave a bunch of sparse nodes and be computationally expensive.
+2. **doesn't generalize, overfits on order**: ANNs will overfit on the order a time step value appears within a sequence, and will not generalize to other orderings.
+
+
+![](https://i.imgur.com/0NwoT7x.jpeg)
+
+For good sequence modeling, we have to satisfy 4 criteria:
+
+1. Handle sequences of any length
+2. Track long-term dependencies
+3. Maintain sequence information
+4. Share weights across the sequence
+
+So to accomplish this, we design an RNN as a repeated sequence of **cells**, where each cell takes in an input state and previous cell's hidden state and uses that to compute the new hidden state. 
+
+You have one cell architecture, but the inputs to the cell and outputs from the cell are different each time, and define a recurrence relation to facilitate repeated calculations of cells.
+
+> [!NOTE]
+> When running a RNN on a sequence like a time series, you feed in each time step sequentially into the network, and the outputs from each hidden layer carry over to the next feed forward to the network with the input being the next time step in the sequence.
+
+
 
 For example, the following figure shows a recurrent neural network that runs four times, which means it has 4 time steps.
 
@@ -1023,7 +1123,7 @@ For example, the following figure shows a recurrent neural network that runs fou
 
 ![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
 
-**short-term memory problem**
+#### **short-term memory problem**
 
 A main problem arising in RNNs is **short-term memory**, where newer training samples influence the hidden state much more than past training samples, causing general "memory loss" or in the context of natural language, "context loss."
 
@@ -1032,30 +1132,16 @@ As the RNN processes more steps, it has trouble retaining the information from t
 
 ![](https://i.imgur.com/lddodkQ.jpeg)
 
-This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
+> [!NOTE]
+> This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
 
-#### RNNs vs LSTM vs GRUs
+Mathematically, the vanishing gradient problem occurs based on the following weights values:
 
-To mitigate the short-term memory problem, we created two types of RNNs, both of which implement a mechanism called **gates**, which allows them to learn long-term dependencies in a sequence by choosing how to modify the hidden state based on deciding which information is important to keep or throw away.
-
-
-- **LSTM**: long short-term memory network, has a cell state and three gates used to control the values of the hidden state and cell state outputted from each cell.
-- **GRU**: gated recurrent units, has no long-term cell state, and only uses two gates to update the hidden state.
-
-![](https://i.imgur.com/co6Lpxg.jpeg)
-
-
-here is how they stack up against each other:
-
-- **RNNs**: short-term memory but faster computation
-- **LSTM and GRU**: long-term memory but slower
-
-
-
-![](https://i.imgur.com/YwoLKAo.jpeg)
-
-### Basic RNN
+- If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
+- If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small. .
 #### Math formalism
+
+##### Most basic formalism
 
 Let's explore an example of trying to predict the next word in a sentence.
 
@@ -1084,16 +1170,130 @@ $$h_t = \tanh(h_{t-1} + x_t)$$
 > ***
 > Because the $\tanh$ function squeezes values between -1 and 1, which eliminates the vanishing gradient problem that would either be caused by sigmoid.
 
+##### Generalized to weights and bias
 
+You can also add a weight matrix and bias vector to all inputs of the cell, which are shared weights across all cells, tweaked through backpropagation.
 
 When adding a weight and bias, here is how it works:
 
-- $w_h$: a weight attached to the hidden state of a cell, so that's a parameter you can learn to control how much a hidden state of a specific cell contributes to the sequence.
-- $w_x$: a weight attached to the input of a cell, so that's a parameter you can learn to control how much an input at a specific time step contributes to the sequence.
+- $W_h$: a weight matrix attached to the hidden state of a cell, so that's a set of parameters you can learn to control how much a hidden state of a specific cell contributes to the sequence.
+- $W_x$: a weight matrix attached to the input of a cell, so that's a set of parameters you can learn to control how much an input at a specific time step contributes to the sequence.
 - $b$: bias for the cell.
 ![](https://i.imgur.com/qlzrF86.jpeg)
 
 $$h_t = \tanh(w_h \cdot h_{t-1} + w_x \cdot x_t + b)$$
+
+##### Alternate formalism 
+
+For an input time step $x^{\langle t \rangle}$ and previous cell's hidden state $a^{\langle t - 1 \rangle}$, an RNN calculates hidden state $a^{\langle t \rangle}$ and cell output $y^{\langle t  \rangle}$:
+
+![](https://i.imgur.com/xrcbLJt.jpeg)
+Each arrow represents a weight:
+
+- $W_{aa}$: The arrows going from a connecting activation $a^{<t>}$ to another recurrent cell are denoted the weights matrix $W_{aa}$
+- $W_{ax}$: The arrows connecting the input $x^{<t>}$ to the recurrent cell are denoted as $W_{ax}$
+- $W_{ya}$: The arrows going to the output $\hat y^{<t>}$ are denoted as the weight matrix $W_{ya}$
+
+
+![](https://i.imgur.com/uqHTvNH.jpeg)
+
+
+We also do the following things:
+
+1. We initialize the initial hidden state $a^{<0>}$ to the zero vector.
+2. We give each output calculation its own bias, meaning we have two biases:
+	- $b_a$ represents the bias for calculating the hidden state  $a^{<t>}$
+	- $b_y$ represents the bias for calculating the output  $y^{<t>}$
+3. set $g_1$ as the activation function of choice to calculate the hidden state $a^{\langle t \rangle}$. This is usually $\tanh$.
+4. set $g_2$ as the activation function of choice to calculate the output state $y^{\langle t \rangle}$. This can be $\tanh$ or sigmoid, or even softmax.
+
+Here are the formulas we get to calculate hidden state $a^{\langle t \rangle}$ and cell output $y^{\langle t  \rangle}$ for each cell:
+
+$$  
+a^{<t>} = g_1(W_{aa}a^{<t-1>} + W_{ax}x^{<t>} + b_a)  
+$$
+
+$$  
+\hat y^{<t>} = g_2(W_{ya}a^{<t>} + b_y)  
+$$
+
+And then here is an example of a simple RNN cell using this formalism:
+
+
+![](https://i.imgur.com/YD85jrB.jpeg)
+
+##### Simplified RNN notation
+
+We want to simplify the mathematical formalism of an RNN cell to be the following:
+
+- $W_a$: represents the weights matrix you multiply by to result in the dimensions of the hidden state $a^{\langle t \rangle}$
+- $W_y$: represents the weights matrix you multiply by to result in the dimensions of the output state $y^{\langle t \rangle}$
+
+Here are the steps to do it and the formulas we get:
+
+1. Concatenate the matrices $W_{aa}$ and $W_{ax}$ horizontally (hstack) to form the matrix $W_{a}$:
+
+$$W_{a} = [W_{aa} | W_{ax}]$$
+
+2. Concatenate previous hidden state $a^{<t-1>}$ and input step value $x^{<t>}$ vertically (vstack) and then multiply by $W_a$:
+
+$$  
+a^{<t>} = g_1(W_{a}[a^{<t-1>}, x^{<t>}]  + b_a)  
+$$
+
+
+Let's go into depth with this example to see how the dimensions work out:
+
+
+![](https://i.imgur.com/lf95yfj.jpeg)
+
+
+#### Training and backpropagation
+
+We can use simple crossentropy loss for a binary classification output sequence:
+
+For the loss, we have to calculate the loss for every single timestep.
+
+$$  
+L^{<t>}(\hat y^{<t>}, y^{<t>}) = - y^{<t>} \ln{\hat y^{<t>}} - (1 - y^{<t>}) \ln(1 - \hat y^{<t>})  
+$$
+
+The loss for a single training sample is just the sum of all those losses.
+
+$$  
+L(\hat y, y) = \sum_{t=1}^{T_y} L^{<t>}(\hat y^{<t>}, y^{<t>})  
+$$
+
+#### RNNs vs LSTM vs GRUs
+
+To mitigate the short-term memory problem, we created two types of RNNs, both of which implement a mechanism called **gates**, which allows them to learn long-term dependencies in a sequence by choosing how to modify the hidden state based on deciding which information is important to keep or throw away.
+
+
+- **LSTM**: long short-term memory network, has a cell state and three gates used to control the values of the hidden state and cell state outputted from each cell.
+- **GRU**: gated recurrent units, has no long-term cell state, and only uses two gates to update the hidden state.
+
+![](https://i.imgur.com/co6Lpxg.jpeg)
+
+
+here is how they stack up against each other:
+
+- **RNNs**: short-term memory but faster computation
+- **LSTM and GRU**: long-term memory but slower
+
+
+
+![](https://i.imgur.com/YwoLKAo.jpeg)
+
+
+
+#### Limitations of RNNs
+
+Here are the limitations of RNNs:
+
+- **token by token processing**: slower than transformers because RNNs cannot be parallelized. They can only process input sequentially, token by token.
+- **suffer vanishing gradient problem**: the gradient becomes small after repeated fractional multiplication, and becomes very slow to train.
+- **small context - short term memory problem**: still have less context than transformers, because it suffers from the short-term memory problem of RNNs.
+- **no future-looking information**: unlike transformers or bidirectional RNNs, unidirectional traditional RNNs only update hidden state with respect to past cells, which means they don't pull context from future time step sequences, which leads to worse context and predictions.
 
 ### LSTM
 
@@ -1180,14 +1380,21 @@ Here are the two gates:
 
 ![](https://i.imgur.com/8RSfi0w.jpeg)
 
-Based on this diagram, here is the mathematical formalism:
+Given an input vector $x_t$ and the previous hidden state $h_{t-1}$, the GRU computes the following at each time step $t$:
 
-- **Update Gate ($z_t$):** This gate decides how much of the past information (from ) to keep versus how much new information (from input ) to add. It uses a sigmoid activation function.  
-    
-- **Reset Gate ($r_t$):** This gate determines how much of the previous hidden state should be forgotten.  
-    
-- **Candidate Hidden State ):** This represents the new information being computed, incorporating the reset gate's influence on the previous state.  
+*   **Update Gate ($z_t$):** Determines how much of the past memory to keep.
+    $$z_t = \sigma(W_z \cdot [h_{t-1}, x_t] + b_z)$$
 
+*   **Reset Gate ($r_t$):** Determines how much of the past memory to forget.
+    $$r_t = \sigma(W_r \cdot [h_{t-1}, x_t] + b_r)$$
+
+*   **Candidate Hidden State ($\tilde{h}_t$):** Computes the new information to potentially add.
+    $$\tilde{h}_t = \tanh(W_h \cdot [r_t * h_{t-1}, x_t] + b_h)$$
+
+*   **Final Hidden State ($h_t$):** The convex combination of the previous state and the candidate state.
+    $$h_t = (1 - z_t) * h_{t-1} + z_t * \tilde{h}_t$$
+
+In these equations, $\sigma$ represents the sigmoid activation function, $\tanh$ is the hyperbolic tangent activation function, $W$ represents the learned weight matrices, and $b$ represents the bias vectors. The symbol $*$ denotes element-wise multiplication.
 
 ### Autoregressive encoder-decoder
 
