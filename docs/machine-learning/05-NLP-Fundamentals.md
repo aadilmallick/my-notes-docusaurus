@@ -78,7 +78,7 @@ Basically, any language model's task is given an input word or words, to predict
 Language models take in a sentence and calculate the probability of that sentence occurring in the real word out of all possible sentences, like $P(sentence)$.
 
 > [!NOTE]
-> The mathematical way to look at a language model is that it models the probability of observing a particular sequence of words.
+> The mathematical way to look at a language model is that it models the probability of observing a particular sequence of words, and it always chooses the next word with the highest probability of occurring given a previous sequence of words.
 
 The basic model of a language model is just conditional probability: the probability of three words occurring in a sequence is as follows:
 
@@ -86,7 +86,8 @@ $$
 P(y^{<1>}, y^{<2>}, y^{<3>} ) = P(y^{<1>})P(y^{<2>}|y^{<1>})P(y^{<3>}|y^{<2>},y^{<1>})  
 $$
 
-- **RNNs as language models**: Each output timestep outputs a softmax probability for the next most likely token. The recurrent network is a one-to-many model (see [[#Sequence to sequence notation]]) where we just copy the output from the previous timestep and use that as input for the next timestep.
+![](https://i.imgur.com/vlHP8ZJ.jpeg)
+
 
 ### Character vs word models
 
@@ -1045,6 +1046,7 @@ here are some use cases:
 - **machine translation**: input $x$ is tokens from one language, output $y$ is a sequence of tokens in another language.
 - **named entity recognition**: input $x$ is a sequence of tokens, output $y$ is a subset of that sequence of tokens.
 	- Purpose is to find named entities and proper nouns within a sentence.
+	- sequence length $T_x$ and $T_y$ are the same across all training samples.
 
 
 ![](https://i.imgur.com/HQM1idX.jpeg)
@@ -1080,14 +1082,8 @@ Let's explore an example with named entity recognition using this problem scopin
 
 ![](https://i.imgur.com/dsPocYV.jpeg)
 
-Based on sequence length, there are three different types of RNN architectures:
 
-- **many to many:** Where both the input and output have multiple timesteps, and more specifically, $T_x = T_y$
-    - When $T_x \ne T_y$, you could do tasks like language translation where input and output sentences may have different lengths.
-- **many to one:** A sequence of input data produces a single output, like text sentiment analysis. Only the last timestep produces an output.
-- **one to many:** Music generation
-    - The input goes into the network for only the first time step, and the input at each time step will just be the output from the last time step.
-    - $x^{<t>} = y^{<t-1>}$
+
 #### **architecture**
 
 To understand the architecture of an RNN, we should compare it to why it wouldn't work with an ANN architecture, for two reasons:
@@ -1241,14 +1237,48 @@ $$
 a^{<t>} = g_1(W_{a}[a^{<t-1>}, x^{<t>}]  + b_a)  
 $$
 
+**example**
 
-Let's go into depth with this example to see how the dimensions work out:
+Let's go into depth with this example to see how the dimensions work out.
+
+First, understand the three vector dimensions you're dealing with depending on the input and output sequence time step dimensionality and the dimensionality you choose for the hidden state:
+
+- $a^{<t>}$: for the hidden state, we choose the dimensionality as that controls the dimensionality and complexity of the memory information it records. 
+	- For this example, we choose it to be a 100 dimensional vector - e.g. dimensions (100, 1).
+- $b_a$: the bias for the calculation of $a^{<t>}$ needs to be of the same dimension as $a^{<t>}$, so in this case, it would have dimensionality (100, 1)
+- $x^{<t>}$: for the input time step, the dimensionality is say (10000, 1), which could represent an audio sample at a specific timestamp, with 10kHz.
+- $y^{<t>}$: for the output time step, the dimensionality is say (200, 1), which could represent an compressed audio sample at a specific timestamp, with 200 Hz.
+- $b_y$: the bias for the calculation of $y^{<t>}$ needs to be of the same dimension as $y^{<t>}$, so in this case, it would have dimensionality (200, 1)
+
+Now we can understand how the original formalism works out:
+
+- $W_{aa}$: should have dimensions (100, 100) so that when transforming $a^{<t - 1>}$, the result is a (100, 1) transformed vector.
+- $W_{ax}$: should have dimensions (100, 10000) so that when transforming $x^{<t>}$, the result is a (100, 1) transformed vector.
+
+
+
+Now let's formalize this using variables:
+
+- Let the hidden state $a^{<t>}$ have dimensions $a_d \in \mathbb{N}: (a_d, 1)$
+- Let the input time step $x^{<t>}$ have dimensions $x_d \in \mathbb{N}: (x_d, 1)$
+- Let the output time step $y^{<t>}$ have dimensions $y_d \in \mathbb{N}: (y_d, 1)$
+- Let $W_{aa}$ have dimensions $(a_d, a_d)$
+- Let $W_{ax}$ have dimensions $(a_d, x_d)$
+- Let $W_{ya}$ have dimensions $(y_d, a_d)$
+- Let the bias $b_a$ have dimensions $(a_d, 1)$
+- Let the bias $b_y$ have dimensions $(a_y, 1)$
+
+Now the math of the new formalism would be like so:
+
+- $W_a$: has dimensionality $(a_d, a_d + x_d)$
+- $[a^{<t-1>}, x^{<t>}]$ has dimensionality $(a_d + x_d, 1)$
+- $W_y$: has dimensionality $(y_d, a_d)$, where we just change the notation, not the actual matrix.
 
 
 ![](https://i.imgur.com/lf95yfj.jpeg)
 
 
-#### Training and backpropagation
+#### backpropagation through time
 
 We can use simple crossentropy loss for a binary classification output sequence:
 
@@ -1258,11 +1288,15 @@ $$
 L^{<t>}(\hat y^{<t>}, y^{<t>}) = - y^{<t>} \ln{\hat y^{<t>}} - (1 - y^{<t>}) \ln(1 - \hat y^{<t>})  
 $$
 
-The loss for a single training sample is just the sum of all those losses.
+The loss for a single training sample is just the sum of all the losses across all time steps when comparing $y^{(i)}$ and $\hat y^{(i)}$
 
 $$  
 L(\hat y, y) = \sum_{t=1}^{T_y} L^{<t>}(\hat y^{<t>}, y^{<t>})  
 $$
+Now for backpropagation, you start at the last cell, and then backpropagate the error through all the way to the first timestamp.
+
+> [!NOTE]
+> Since you start calculating the error at the cell from the last timestep, run backpropagation on that, and then repeat for all previous cells one by one until you reach the first one, that is called **backpropagation through time**.
 
 #### RNNs vs LSTM vs GRUs
 
@@ -1285,6 +1319,38 @@ here is how they stack up against each other:
 ![](https://i.imgur.com/YwoLKAo.jpeg)
 
 
+#### Different RNN architectures
+
+Based on sequence length, there are three different types of RNN architectures along with their mathematically scoped formalism:
+
+- **many to many:** Where both the input and output have multiple timesteps
+
+$$T_x \ge 1, T_y \ge 1$$
+
+- **many to one:** A sequence of input data produces a single output, like text sentiment analysis. Only the last timestep produces an output.
+
+
+$$T_x \ge 1, T_y = 1$$
+
+- **one to many:** The input goes into the network for only the first time step, and the input at each time step will just be the output from the last time step
+
+$$x^{<t>} = y^{<t-1>}$$
+
+
+![](https://i.imgur.com/jiu25Lv.jpeg)
+
+
+Here are the use cases of each type of architecture:
+
+- **many to many**: when one sequence with nontrivial length gets processed into an output sequence of nontrivial length.
+	- **text generation**: Given an input sequence of tokens, produces an output sequence of tokens.
+	- **named-entity recognition**: Given an input sequence of tokens, produces an output sequence of binary classification values where a zero represents an improper noun and a one represents a proper noun.
+- **many to one**: input sequence data gets processed and only the last cell has an output $y^{<T_y>}$
+	- **binary classification and sentiment classification**: given an input sequence of tokens, classifies as 0 or 1 (positive or negative)
+	- **rating**: given an input sequence of tokens matching a movie review, returns a number 1-5.
+	- **machine translation**: translates from one language to another by trying to encode semantic meaning via an encoder RNN passing an output context vector to a decoder RNN as input, which then produces an output sequence of tokens in the translated language.
+ - **one to many**: single input value gets processed to become an output sequence.
+	 - **music generation**: given a single input like music genre or artist, it then outputs a sequence of midi data.
 
 #### Limitations of RNNs
 
@@ -1294,6 +1360,27 @@ Here are the limitations of RNNs:
 - **suffer vanishing gradient problem**: the gradient becomes small after repeated fractional multiplication, and becomes very slow to train.
 - **small context - short term memory problem**: still have less context than transformers, because it suffers from the short-term memory problem of RNNs.
 - **no future-looking information**: unlike transformers or bidirectional RNNs, unidirectional traditional RNNs only update hidden state with respect to past cells, which means they don't pull context from future time step sequences, which leads to worse context and predictions.
+
+### RNNs as language models
+
+
+To model a recurrent network as a language model for text generation, the architecture is a one-to-many model (see [[#Sequence to sequence notation]]) where we just copy the output from the previous timestep and use that as input for the next timestep, to model auto-regressiveness.
+
+Here are the rules:
+
+1. **output sequence probability distribution**: Each output timestep outputs a softmax probability for the next most likely token given the previously outputted tokens.
+2. **model autoregressive behavior**: $x^{\langle t \rangle} = \hat y^{\langle t - 1 \rangle}$ is the formula that models autoregressive behavior, where each cell's input $x^{\langle t \rangle}$ is the previous cell's output  $y^{\langle t - 1 \rangle}$.
+
+Another way to think about how this models a language model is that $y^{\langle t - 1 \rangle}$ models the probability of observing a sequence of tokens like so, where random variable $\Theta$ models the softmax distribution of observing tokens from the dictionary:
+
+$$y^{\langle t \rangle} = P(\Theta | \hat y^{\langle t - 1 \rangle}, \hat y^{\langle t - 2 \rangle} \cdots \hat y^{\langle 1 \rangle})$$
+
+![](https://i.imgur.com/7mas5Xa.jpeg)
+
+then to train this RNN as a language model, we simply backpropagate with the error being the crossentropy loss for softmax:
+
+
+![](https://i.imgur.com/FZxUBlP.jpeg)
 
 ### LSTM
 
@@ -1396,22 +1483,41 @@ Given an input vector $x_t$ and the previous hidden state $h_{t-1}$, the GRU com
 
 In these equations, $\sigma$ represents the sigmoid activation function, $\tanh$ is the hyperbolic tangent activation function, $W$ represents the learned weight matrices, and $b$ represents the bias vectors. The symbol $*$ denotes element-wise multiplication.
 
-### Autoregressive encoder-decoder
+### Autoregressive encoder-decoder for machine translation
 
 An **RNN-based autoregressive encoder-decoder** is a sequence-to-sequence architecture that reads an input sequence with one [recurrent neural network (RNN)](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/lbu6s/understanding-language-models%3A-encoding-and-decoding-context-with-attention) (the **encoder**) and generates an output sequence one token at a time with another RNN (the **decoder**).
+
+This type of network is used for **machine translation** to capture context in one language to effectively translate it to another. 
+
+> [!NOTE]
+> The encoder and decoder are essential for machine translation so that we get full context of the input language to translate before we translate it, which will not work with the original "generate as you go" architecture of a normal RNN.
 
 here's how the two components work:
 
 - **Encoder (reading and summarizing):** Takes input embeddings (such as static [Word2Vec](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/ch1aa/understanding-language-models%3A-\(word\)-embeddings) vectors) step by step and updates a **hidden state** that carries memory of earlier tokens. 
 	- In the basic setup without attention, its final hidden state acts as a single **context embedding** summarizing the whole input.
+	- The encoder has a **many to one** architecture, where it outputs a **context embedding** $y^{\langle T_y \rangle}$ at the final timestep. 
     
 - **Decoder (generating step by step):** Starts from that context embedding and generates output tokens one at a time in an autoregressive manner.
 	- **Autoregressive** means each newly generated token (like `"Ik"`) is fed back in as an input to help generate the next token (like `"hou"`).
+	- The decoder has a **one to many** architecture, where it takes the **context embedding** as input, and then outputs a sequence of tokens.
+
+So basically here's the high level process:
+
+1. Input sequence $x$ in language 1 gets tokenized
+2. Encoder with many-to-one architecture processes input sequence $x$, outputs the **context embedding** as the single output value.
+3. Decoder with one-to-many architecture takes in the context embedding as input, produces output sequence as tokens in language 2.
+
+
+![](https://i.imgur.com/T6a2kXb.jpeg)
+
 
 
 ![](https://i.imgur.com/MpTHMgr.jpeg)
+
+
 1. The input sentence is tokenized via some static embedding model (e.g. word2vec)
-2. The encoder processes the input tokens and outputs a **context embedding**, which is a single embedding design to represent semantic meaning of the entire sentence input.
+2. The encoder RNN processes the input tokens and outputs a **context embedding**, which is a single embedding design to represent semantic meaning of the entire sentence input.
 3. The decoder takes the context embedding as input, and then outputs the most likely next token based on that.
 4. The output token is then embedded via the static embedding model and is appended as a new token embedding to the end of the input.
 5. This **autoregressive** cycle repeats until the output token is the "end" token.
@@ -1420,7 +1526,7 @@ here's how the two components work:
 
 ![](https://i.imgur.com/yDesz9w.jpeg)
 
-Here is how the math works under the hood:
+
 
 ### RNNs for image description
 
