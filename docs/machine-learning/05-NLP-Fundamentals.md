@@ -1288,10 +1288,12 @@ Now for backpropagation, you start at the last cell, and then backpropagate the 
 #### **short-term memory problem** and vanishing gradients
 
 
-Mathematically, RNNs can suffer from either the **vanishing gradient problem** or the **exploding gradient problem**.
+Mathematically, RNNs can suffer from either the **vanishing gradient problem** or the **exploding gradient problem** when trying to update the hidden state, and which problem you run into depends on the value of $W_{aa}$
 
-- **Vanishing gradient problem**: If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
+- **Exploding gradient problem**: If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
+	- **How to solve**: use **gradient clipping** to have a max bound for the gradient, and if the gradient is above that, then you round down to that max bound.
 - **Vanishing gradient problem**: If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small.
+	- **How to solve**: can't solve. Use LSTM or GRU to handle long-term dependencies.
 
 > [!NOTE]
 > This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
