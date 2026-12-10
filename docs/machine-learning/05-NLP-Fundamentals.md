@@ -93,8 +93,11 @@ $$
 
 Character LMs basically split up each word into individual characters and instead model the probability of a sequence of characters instead of a sequence of words.
 
-- **pros:** Since you are predicting characters instead of words, your vocabulary is small and there are no unknown words.
-- **cons:** More computationally expensive and does not capture long-range dependencies like grammar in a sentence.
+- **pro - not limited by vocabulary:** Since you are predicting characters instead of words, your vocabulary is small and there are no unknown words, and you can generate any type of token sequence even if it's not in your vocabulary
+- **cons - computationally expensive, does not encode context well:** More computationally expensive to train and does not capture long-range dependencies like grammar in a sentence. Also ends up in longer sequences, since there is no `<EOS>` token.
+
+> [!NOTE]
+> Most people use word-type language models instead of character-level models, but in some use cases, character-level type models are far better.
 
 ### N-gram
 
@@ -1119,22 +1122,33 @@ For example, the following figure shows a recurrent neural network that runs fou
 
 ![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
 
-#### **short-term memory problem**
+#### **short-term memory problem** and vanishing gradients
+
+**vanishing gradient problem**
+
+Mathematically, the vanishing gradient problem occurs based on the following weights values:
+
+- If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
+- If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small.
+
+> [!NOTE]
+> This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
+
+**short-term memory problem**
 
 A main problem arising in RNNs is **short-term memory**, where newer training samples influence the hidden state much more than past training samples, causing general "memory loss" or in the context of natural language, "context loss."
+
+> [!NOTE]
+> Basically, the short-term problem caused by vanishing gradient descent is what prevents RNNs from learning long-term dependencies and maintaining them in context, which causes it to suck at stuff like grammar.
+
 
 As the RNN processes more steps, it has trouble retaining the information from the previous steps and training samples.
 
 
 ![](https://i.imgur.com/lddodkQ.jpeg)
 
-> [!NOTE]
-> This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
 
-Mathematically, the vanishing gradient problem occurs based on the following weights values:
 
-- If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
-- If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small. .
 #### Math formalism
 
 ##### Most basic formalism
@@ -1390,11 +1404,20 @@ To make this more GPT-like, instead of choosing the next most likely word as the
 
 Basically the way we generate sequences differs from training and inference:
 
-- **inference**: To generate more interesting and creative sequences, random sampling a sequence from a trained RNN lets us randomly choose a value according to the probability distribution output of $\hat y^{\langle t \rangle}$ instead of being deterministic.
-- **training**: to train a language model, the task is to pick $\max \hat y^{\langle t \rangle}$ to always pick the next most likely word.
+- **training**: to train a language model, the task is to pick $\max \hat y^{\langle t \rangle}$ to always pick the next most likely word, which trains the model to learn likely probability distributions for sequences of words.
+- **inference**: To generate more interesting and creative sequences, random sampling a sequence from a trained RNN lets us randomly choose a value according to the probability distribution output of $\hat y^{\langle t \rangle}$ instead of being deterministic. 
+	- This only works after training, where a probability distribution of a word given a previous sequence is actually representative and good.
 
-This is basically the beginning of how transformers and stuff work, basically. Instead of being deterministic and always choosing the next best word, you tweak things with temperature and top p to sample from a fiprobability distribution.
+> [!NOTE]
+> This is basically the beginning of how transformers and stuff work, basically. Instead of being deterministic and always choosing the next best word, you tweak things with temperature and top p to sample from a probability distribution.
 
+Here is how the inference with random sampling works:
+
+1. The first cell calculation runs with hidden state $a^{\langle 1 \rangle} = \vec 0$ and input time step $x^{\langle 1 \rangle} = \vec 0$, which then outputs a softmax probability distribution $\hat y^{\langle 1 \rangle}$.
+2. $\hat y^{\langle 1 \rangle}$ is randomly sampled and that becomes the value of $x^{\langle 2 \rangle}$, and then the formula repeats:
+
+$$x^{\langle t \rangle} \sim \hat y^{\langle t -1 \rangle}$$
+3. Continue this recurrence relation until the sampled $x^{\langle t \rangle}$ equals the `<EOS>` token, which signals that the sequence should end.
 
 ### LSTM
 
