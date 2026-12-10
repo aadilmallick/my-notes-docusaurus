@@ -1377,10 +1377,24 @@ $$y^{\langle t \rangle} = P(\Theta | \hat y^{\langle t - 1 \rangle}, \hat y^{\la
 
 ![](https://i.imgur.com/7mas5Xa.jpeg)
 
+#### **training and backpropagation**
+
 then to train this RNN as a language model, we simply backpropagate with the error being the crossentropy loss for softmax:
 
 
 ![](https://i.imgur.com/FZxUBlP.jpeg)
+
+#### Random sampling to generate words
+
+To make this more GPT-like, instead of choosing the next most likely word as the $\hat y^{\langle t \rangle}$ as the predicted output at each time step, you can generate even more interesting sequences by opting for a probabilistic rather than inherently deterministic approach, by randomly sampling according to the softmax distribution output of $\hat y^{\langle t \rangle}$.
+
+Basically the way we generate sequences differs from training and inference:
+
+- **inference**: To generate more interesting and creative sequences, random sampling a sequence from a trained RNN lets us randomly choose a value according to the probability distribution output of $\hat y^{\langle t \rangle}$ instead of being deterministic.
+- **training**: to train a language model, the task is to pick $\max \hat y^{\langle t \rangle}$ to always pick the next most likely word.
+
+This is basically the beginning of how transformers and stuff work, basically. Instead of being deterministic and always choosing the next best word, you tweak things with temperature and top p to sample from a fiprobability distribution.
+
 
 ### LSTM
 
