@@ -1122,33 +1122,6 @@ For example, the following figure shows a recurrent neural network that runs fou
 
 ![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
 
-#### **short-term memory problem** and vanishing gradients
-
-**vanishing gradient problem**
-
-Mathematically, the vanishing gradient problem occurs based on the following weights values:
-
-- If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
-- If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small.
-
-> [!NOTE]
-> This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
-
-**short-term memory problem**
-
-A main problem arising in RNNs is **short-term memory**, where newer training samples influence the hidden state much more than past training samples, causing general "memory loss" or in the context of natural language, "context loss."
-
-> [!NOTE]
-> Basically, the short-term problem caused by vanishing gradient descent is what prevents RNNs from learning long-term dependencies and maintaining them in context, which causes it to suck at stuff like grammar.
-
-
-As the RNN processes more steps, it has trouble retaining the information from the previous steps and training samples.
-
-
-![](https://i.imgur.com/lddodkQ.jpeg)
-
-
-
 #### Math formalism
 
 ##### Most basic formalism
@@ -1311,6 +1284,35 @@ Now for backpropagation, you start at the last cell, and then backpropagate the 
 
 > [!NOTE]
 > Since you start calculating the error at the cell from the last timestep, run backpropagation on that, and then repeat for all previous cells one by one until you reach the first one, that is called **backpropagation through time**.
+
+#### **short-term memory problem** and vanishing gradients
+
+
+Mathematically, RNNs can suffer from either the **vanishing gradient problem** or the **exploding gradient problem**.
+
+- **Vanishing gradient problem**: If $W_{aa} > 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential growth, which makes the gradients absolutely huge.
+- **Vanishing gradient problem**: If $W_{aa} < 1$, then the final raw activation output will have a value of $W_{aa}^{T_y}$, which is exponential decay, which makes the gradients small.
+
+> [!NOTE]
+> This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
+
+
+
+**short-term memory problem**
+
+A main problem arising in RNNs is **short-term memory**, where newer training samples influence the hidden state much more than past training samples, causing general "memory loss" or in the context of natural language, "context loss."
+
+> [!NOTE]
+> Basically, the short-term problem caused by vanishing gradient descent is what prevents RNNs from learning long-term dependencies and maintaining them in context, which causes it to suck at stuff like grammar.
+
+
+As the RNN processes more steps, it has trouble retaining the information from the previous steps and training samples.
+
+
+![](https://i.imgur.com/lddodkQ.jpeg)
+
+LSTMs and GRUs aim to solve this problem of vanishing gradient descent as to give RNNs the computation 
+
 
 #### RNNs vs LSTM vs GRUs
 
