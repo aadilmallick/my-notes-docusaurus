@@ -1298,6 +1298,10 @@ Mathematically, RNNs can suffer from either the **vanishing gradient problem** o
 > [!NOTE]
 > This short-term memory problem is caused by the vanishing gradient problem, because as you back-propagate throughout the time steps, the gradient becomes smaller and smaller, thus the updates in the weights for the first few time steps are negligible when compared to the last few time steps.
 
+> [!NOTE]
+> During **Backpropagation Through Time (BPTT)**, the error signal from _"was"_ has to travel backward through 15 matrix multiplications and 15 $\tanh$ derivatives. Because $\tanh'(z) \le 1$ and repeated multiplications by weights $<1$ shrink exponentially, the gradient becomes effectively zero before reaching _"cat"_. 
+> 
+> The effect? The network literally cannot connect the error at _"was"_ to the subject _"cat"_.
 
 
 **short-term memory problem**
@@ -1331,6 +1335,13 @@ here is how they stack up against each other:
 
 - **RNNs**: short-term memory but faster computation
 - **LSTM and GRU**: long-term memory but slower
+
+Here are the important mathematical differences GRU and LSTM have over a basic RNN:
+
+- **cell memory**: both LSTM and GRUs have a concept of "cell memory", even if GRU just mocks it out through controlling gates.
+- **learned gates**: both LSTM and GRUs have gates with learnable parameters, where each gate has a weight and bias that are learned through backprop through time. The gates are what control the cell memory.
+
+![](https://i.imgur.com/RGcTCob.jpeg)
 
 
 
@@ -1493,11 +1504,17 @@ While both _LSTMs_ (Long Short-Term Memory) and _GRUs_ (Gated Recurrent Units) w
 	- The _LSTM_ utilizes three distinct gates: a **forget gate** (to remove non-relevant data), an **input gate** (to add new information), and an **output gate** (to decide the next hidden state). 
 	- In contrast, the _GRU_ uses only two gates: an **update gate** (which combines the functions of the forget and input gates) and a **reset gate** (to determine how much previous information to forget) 
 
+The **Gated Recurrent Unit (GRU)** solves the short-term memory problem with a **persistent memory cell** $c^{\langle t \rangle}$.
+
+In a GRU, the output activation $a^{\langle t \rangle}$ is identical to the memory cell: $a^{\langle t \rangle} = c^{\langle t \rangle}$.
+
+But instead of blindly rewriting the entire state, the GRU uses learned **gates** (vectors of numbers between $0$ and $1$) to act like selective write-protect switches on individual dimensions of the memory vector.
+
 
 In summary, a GRU is pretty much very similar to an LSTM, except for 3 major differences:
 
 1. **two gates**: has an update gate and a reset gate.
-2. **no cell state**: opts for updating the hidden state $h_t$ between each cell, using the update and reset gates to do so.
+2. **no cell state**: opts for updating the hidden state $h_t$ between each cell, using the update and reset gates to do so. 
 3. **faster**: GRUs have less tensor operations than LSTMs, therefore they are slightly faster.
 
 Here are the two gates:
@@ -1523,6 +1540,90 @@ Given an input vector $x_t$ and the previous hidden state $h_{t-1}$, the GRU com
     $$h_t = (1 - z_t) * h_{t-1} + z_t * \tilde{h}_t$$
 
 In these equations, $\sigma$ represents the sigmoid activation function, $\tanh$ is the hyperbolic tangent activation function, $W$ represents the learned weight matrices, and $b$ represents the bias vectors. The symbol $*$ denotes element-wise multiplication.
+
+#### Alternative notation
+
+Here is the base notation and digram of how an RNN works:
+
+
+![](https://i.imgur.com/Kf6gCo5.jpeg)
+
+
+Here is how we describe the alternative notation of a GRU:
+
+- $c^{\langle t \rangle} = a^{\langle t \rangle}$: we stub out the cell memory $c^{\langle t \rangle}$ as the same thing as the hidden state $a^{\langle t \rangle}$ in a normal RNN. 
+	- **notation intuition**: this makes the notation very similar to that of an LSTM, so that's why we use $c^{\langle t \rangle}$, but also because cell memory can also just be considered as hidden state but with extra math operations to control when to remember or forget something.
+	- **intuition**: think of the cell memory as a vector of binary numbers answering "yes or no" questions, where 1 is "yes" and 0 is "no". This allows you to store long-term dependencies in the form of booleans.
+- $\tilde c^{\langle t \rangle}$ is the candidate for replacing the previous cell memory to become the new cell memory.
+	- **intuition**: At every time step, the GRU looks at the current word $x^{\langle t \rangle}$ and the past context, and drafts a **proposed replacement** $\tilde{c}^{\langle t \rangle}$ for every sticky note. It says: _"If we were to overwrite our memory right now based on this new word, here is what the new memory should be."_
+- $\Gamma_u$ is the **update gate**, which decides whether the cell memory  $c^{\langle t \rangle}$ should be updated or not.
+	- **parameters**: Includes learned parameters $W_{uc}$ and $b_u$ which are learned through backpropagation.
+	- **intuition**: picture it as a binary switch. 
+		- When $\Gamma_u \approx 1$ (e.g., when reading _"cat"_), the gate opens to **write** the new candidate $\tilde{c}^{\langle t \rangle}$ into memory.
+		- When $\Gamma_u \approx 0$ (e.g., while reading filler words _"which already ate..."_), the gate locks. The old memory $c^{\langle t-1 \rangle}$ passes straight through untouched: $c^{\langle t \rangle} \approx c^{\langle t-1 \rangle}$.
+- $\Gamma_r$ is the **reset/relevance gate**, which decides how relevant the candidate $\tilde c^{\langle t \rangle}$ is and how much it should influence the update of the cell memory  $\tilde c^{\langle t \rangle}$
+	- **parameters**: Includes learned parameters $W_{rc}$ and $b_r$ which are learned through backpropagation.
+
+> [!NOTE]
+> In a nutshell, here are the difference between the two gates:
+> 
+> - $\Gamma_u$ controls **how much of the old state $c^{\langle t-1 \rangle}$ survives** into the final state $c^{\langle t \rangle}$.
+> - $\Gamma_r$ controls **how much of the old state $c^{\langle t-1 \rangle}$ is allowed to influence the candidate $\tilde{c}^{\langle t \rangle}$**.
+
+
+> [!NOTE]
+> **Why we need both (something subtle in the lecture):** Suppose Dimension 1 holds _"singular subject"_ (which we want to **keep** via $\Gamma_u \approx 0$), while Dimension 2 holds _"topic = eating"_. 
+> 
+> 1. Now we hit a period at the end of a sentence or a sudden topic shift, and we want to compute a fresh candidate $\tilde{c}^{\langle t \rangle}$ for a new clause without the old clause's baggage polluting the $\tanh$ calculation. 
+> 2. Setting $\Gamma_r \approx 0$ temporarily **blinds** the candidate calculation to $c^{\langle t-1 \rangle}$, turning $\tilde{c}^{\langle t \rangle}$ into a pure function of the current input $x^{\langle t \rangle}$.
+
+Now it's important to understand the dimensionality of all this new notation:
+
+- $c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r$ all have the exact same dimensionality, because they all try to update the same memory cell. 
+	- **Dimensionality intuition**: Think of $c^{\langle t \rangle}$ as a **row of dedicated sticky notes** (one slot per hidden dimension). Dimension 1 might track _"Is the subject singular or plural?"_, Dimension 2 might track _"Are we talking about food/hunger?"_, and Dimension 3 might track _"Are we inside a relative clause (`which...`)?"_.
+	- **Consequence**: the higher the dimensionality of the cell memory, the more context and long-term dependencies it can encode.
+
+$$\text{for } n \in N: c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r \in \mathbb{R}^n$$
+
+> [!IMPORTANT]
+> **Why element-wise multiplication?**
+> ***
+> So when multiplying any of $c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r$ together, because they all have the same dimensionality, remember that it has to be **element-wise** vector multiplication as to maintain the same dimensions. 
+
+Here are all the equations:
+
+1. **Initialize**
+
+$$a^{\langle t \rangle} = 0 = c^{\langle t \rangle}$$
+
+2. **Reset (Relevance) Gate** (decides how much past memory informs the new candidate):
+
+$$\Gamma_r = \sigma(W_r[c^{\langle t -1 \rangle}, x^{\langle t \rangle}] + b_r)$$
+
+2. **Update Gate** (decides what to overwrite vs. carry forward):
+
+$$\Gamma_u = \sigma(W_u[c^{\langle t -1 \rangle}, x^{\langle t \rangle}] + b_u)$$
+
+3. **Candidate Memory Cell** (proposes new memory values using the gated past):
+
+$$\tilde c^{\langle t \rangle} = \tanh(W_c[\Gamma_r * c^{\langle t -1 \rangle}, x^{\langle t \rangle}])$$
+4. **Final Memory Cell & Output Activation** (blends candidate and old memory):
+
+$$ c^{\langle t \rangle} = \Gamma_u * \tilde c^{\langle t \rangle} + (1 - \Gamma_u) * c^{\langle t - 1 \rangle} $$
+$$a^{\langle t \rangle} = c^{\langle t \rangle}$$
+
+
+The final cell memory equation has the intuition of being a bernoulli trial of the update gate distribution. Or in human speak, the effect is so:
+
+- When $\Gamma_u \approx 0$: the cell memory is retained, no updates take place.
+- When $\Gamma_u \approx 1$: the cell memory gets updated and replaced with the candidate.
+
+> [!NOTE]
+> **Why GRU defeats vanishing gradients and avoids exploding gradients** 
+> ***
+> Look at the update equation $c^{\langle t \rangle} = \Gamma_u * \tilde{c}^{\langle t \rangle} + (1 - \Gamma_u) * c^{\langle t-1 \rangle}$. When $\Gamma_u \approx 0$, $(1 - \Gamma_u) \approx 1$. That creates an **uninterrupted additive highway** across time:
+> 
+> $$\frac{\partial c^{\langle t \rangle}}{\partial c^{\langle t-1 \rangle}} \approx 1 - \Gamma_u \approx 1$$
 
 ### Autoregressive encoder-decoder for machine translation
 
