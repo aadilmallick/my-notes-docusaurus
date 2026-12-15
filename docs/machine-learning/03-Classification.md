@@ -92,35 +92,6 @@ AUC (Area Under the Curve) measures the overall ability of the model to distingu
 
 ![](https://i.imgur.com/fFxHovw.jpeg)
 
-### Multiclass classification
-
-#### Softmax
-
-Softmax is an activation function used for multiclass classification where the number of outputs is the number of classes $C$, and all the output values add up to 1. 
-
-$$P(z) = \frac{e^z}{\sum_{i=1}^C e^i} $$
-
-$$1 =\sum_{z=0}^C \left( \frac{e^z}{\sum_{i=1}^C e^i} \right)$$
-
-Softmax is essentially calculating the probability that a training example belongs to each class.
-
-The loss when using softmax is $L(\hat{y} , y) = -\sum_{j=1}^C y_j log{\hat{y_j}}$ where $C$ is the number of classes. This is just the binary crossentropy loss but generalized to any $C \ge 2$.
-
-- $\hat y$: will be a vector with $C$ elements, put through the softmax function so all the values in the vector add up to 1.
-- $y$: will be a one-hot encoded vector with $C$ elements.
-
-Then you can have the cost $J$:
-
-$$  
-J = \frac{1}{m} \sum_{i=1}^m L(\hat y^{(i)}, y^{(i)})  
-$$
-
-For backpropagation, you have these equations, which is essentially the same as normal neural network backprop calculations.
-
-$$  
-\frac{\partial J}{\partial Z^{[L]}} = \hat y - y  
-$$
-
 ## SVM
 
 ### Problem formulation and intuition

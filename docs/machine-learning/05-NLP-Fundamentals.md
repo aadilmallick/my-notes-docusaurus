@@ -618,6 +618,17 @@ At its heart, the algorithm calculates the probability that a piece of data belo
 - **pro - becomes more accurate with more predictors**: as more independent predictors are added, the accuracy of this algorithm goes up.
 
 
+### NNLM
+
+A neural network language model is a simple neural network model that takes in the one-hot encoded version of an n-gram and feed forwards it through at least hidden layer and then to a final softmax output layer to create a probability distribution for predicting the next most likely token.
+
+1. Given an n-gram, one-hot encode them and concatenate them, and then feed-forward it through the NNLM to get the softmax output.
+
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-2.png)
+
+2. Via supervised learning, calculate the error as the true one-hot encoded word minus the softmax prediction vector, then backpropagate.
+
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-5.png)
 
 ## Word Embeddings
 
@@ -943,13 +954,10 @@ Here is the architecture:
 
 After you train the network on skip-gram or CBOW pairs, now the embedding matrix of weights is located between the input layer and embedding layer, and that's the trained matrix you can use to convert one-hot encoded vectors into semantic embeddings.
 
-**training approach for the embedding matrix**
+**NNLM with skip-gram**
 
-1. Given an n-gram, one-hot encode it, find the appropriate embeddings via the existing randomly initialized embedding matrix of the NNLM, concatenate them, and then feed-forward it through the NNLM to get the softmax output.
-![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-2.png)
-2. Via supervised learning, calculate the error as the true one-hot encoded word minus the softmax prediction vector.
 
-![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-5.png)
+
 
 #### Skip-gram with negative sampling
 
