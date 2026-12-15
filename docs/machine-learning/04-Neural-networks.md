@@ -83,14 +83,9 @@ When updating weights, we need a learning rate as to not overshoot and be biased
 
 Think of a learning rate like memory. The smaller the learning rate, the more each training sample's influence is dampened and you get an average of all influences from all the training data.
 
->Easy! And this is an important idea in machine learning.We moderate the updates. That is,  
-we calm them down a bit. Instead of jumping enthusiastically to each new A, we take a fraction  
-of the change ΔA, not all of it. This way we move in the direction that the training example  
-suggests, but do so slightly cautiously, keeping some of the previous value which was arrived at through potentially many previous training iterations. We saw this idea of moderating our  
-refinements before ­ with the simpler miles to kilometres predictor, where we nudged the  
-parameter cas a fraction of the actual error.
+>Easy! And this is an important idea in machine learning. We moderate the updates. That is, we calm them down a bit. Instead of jumping enthusiastically to each new A, we take a fraction of the change ΔA, not all of it. This way we move in the direction that the training example suggests, but do so slightly cautiously, keeping some of the previous value which was arrived at through potentially many previous training iterations. We saw this idea of moderating our refinements before with the simpler miles to kilometres predictor, where we nudged the parameter c as a fraction of the actual error.
 
->This moderation, has another very powerful and useful side effect. When the training data itself  can’t be trusted to be perfectly true, and contains errors or noise, both of which are normal in  real world measurements, the moderation can dampen the impact of those errors or noise. It   smooths them out
+>This moderation, has another very powerful and useful side effect. When the training data itself  can’t be trusted to be perfectly true, and contains errors or noise, both of which are normal in  real world measurements, the moderation can dampen the impact of those errors or noise.
 
 
 Therefore having a fractional learning rate for weight updates is beneficial for these reasons:
