@@ -3,7 +3,9 @@
 .claudian/*
 # Production
 /build
-
+docs/.claude/
+docs/copilot/
+docs/.*
 # Generated files
 .docusaurus
 .cache-loader

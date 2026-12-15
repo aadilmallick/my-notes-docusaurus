@@ -642,7 +642,6 @@ Each word embedding will be highly dimensional, where each additional dimension 
 ![](https://i.imgur.com/GZHSDEL.jpeg)
 
 
-
 **the limitations of one-hot encodings**
 
 Reviewing these one-hot encodings, you notice several problems with this representation of the data.
@@ -652,13 +651,18 @@ Reviewing these one-hot encodings, you notice several problems with this represe
 - **Amount of computation.** The more weights, the more computation required to train and use the model. It's easy to exceed the capabilities of your hardware.
 - **Amount of memory.** The more weights in your model, the more memory that is needed on the accelerators that train and serve it. Scaling this up efficiently is very difficult.
 - **Difficulty of supporting on-device machine learning (ODML).** If you're hoping to run your ML model on local devices (as opposed to serving them), you'll need to be focused on making your model smaller, and will want to decrease the number of weights.
+- **same distance**: all one-hot encoded vectors are orthogonal to all other one-hot encoded vectors, making the distance between them all the same, thus making semantic meaning impossible to encode.
 
 Embeddings are lower-dimensional representations of sparse data, encoding all the info from a one-hot encoded vector into a compact representation. 
 
 > [!NOTE]
 > Embeddings work better than one-hot encodings because they are basically lossless compression for one-hot encoded vectors - they represent the same data, just compacted to reduce the dimensionality of the ML model that uses embeddings.
 
+**benefits of embeddings**
 
+- **compact, less computationally expensive representation**: Word embeddings are more compact and less computationally expensive than one-hot encoded vector representations because word embeddings have a fixed dimensionality that doesn't change with dictionary size. 
+	- And they are not sparse vectors, which allows them to compact and encode much more information.
+- **encodes semantic meaning**: because embeddings can be learned to have different distances from each other, that those distances in a hyperdimensional plane can encode for semantic meaning between different words as opposed to one-hot vectors which are all orthogonal to each other and thus have the same distance.
 ### Embedding similarity
 ***
 
@@ -670,7 +674,7 @@ $$ e_{man} - e_{woman} \approx e_{king} - e_{queen} $$
 
 A neural network that learns word embeddings would encode difference between words as a direction, like how the difference between a man and woman is the same difference as the difference between a king and queen, which is gender.
 
-Therefore you could encode the word “queen” like so:
+Therefore you could encode the word “queen” like so via analogy reasoning:
 
 $$ e_{queen} = e_{king} - (e_{man} - e_{woman}) $$
 
@@ -699,6 +703,11 @@ $$ sim(u, v) = \cos \theta = \frac{u \cdot v}{\| u \| \| v \|} $$
 
 > [!NOTE]
 > We use cosine similarity to measure how similar two word embeddings are because that metric works the same no matter the dimensionality.
+
+This lets us find words via analogy-reasoning tasks, where we try to maximize the similarity between one word and then distance differential of another analogy:
+
+
+![](https://i.imgur.com/3nikNUu.jpeg)
 
 
 ### Different types of embeddings
@@ -789,6 +798,10 @@ There are many mathematical techniques that capture the important structures of 
 We often remove stop words like “is”, “or”, “both” because they don’t have a lot of semantic meaning and are context-specific. There is no point creating embeddings for those.
 
 
+#### Transfer learning
+
+You usually find word embeddings by training on a large corpus of words (1 billion to 10 billion words), then you use that learned embedding matrix as word embeddings for a another task with a much smaller dataset (100K to 1 million tokens), which is **transfer learning**.
+
 
 ### Word embedding approaches overview
 
@@ -840,59 +853,52 @@ Multiplying a one-hot encoded word by its learned embedding matrix will output i
 
 We represent the matrix of word embeddings as a $d \times v$ matrix $E$, where $d$ is the dimensionality of the embedding and $v$ is the vocabulary length - as in all the words you’re trying to embed.
 
-- $o_{i}$: denotes the one-hot encoded vector of the $i$th word in the vocab
-- $e_{i}$: denotes the embedding of the $i$th word in the vocab
+- $o_{i}$: denotes the one-hot encoded vector of the $i$th word in the vocab, with dimensions $(v, 1)$
+- $e_{i}$: denotes the embedding of the $i$th word in the vocab with dimensions $(d, 1)$
 
-The embedding matrix is useful because it lets us translate from one-hot encoded vectors to word embedding vectors:
+The embedding matrix is useful because it lets us translate from one-hot encoded vectors to word embedding vectors via simple matrix multiplication of the one-hot vector by the embedding matrix:
 
 $$e_i = E o_i$$
 
 
+![](https://i.imgur.com/gOiKNvl.jpeg)
+
+
 ### Word2Vec
 
-While it's an older example, and largely superseded by other models, the **word2vec** model remains useful for illustration. 
+While it's an older example, and largely superseded by other models, the **word2vec** model created by google remains useful for illustration. 
 
-`word2vec` trains on a corpus of documents to obtain a single global embedding per word, much like an NNLM approach.
+`word2vec` trains on a corpus of documents to obtain unique static embeddings for each word, much like an NNLM approach.
 
 > [!NOTE]
-> When each word or data point has a single embedding vector, this is called a **static embedding**.
+> When each word or data point has a single unique embedding vector, this is called a **static embedding**.
 
 
 Word2Vec differs from an NNLM in two major ways:
 
 1. **model architecture**: Word2Vec has two main approaches it can use to learn an embedding matrix:
-	- **NNLM approach**: uses NNLM for training on next-word prediction, which learns the embedding matrix as a byproduct.
+	- **NNLM approach**: uses NNLM for training on next-word prediction, which takes in one-hot encoded skip-gram or CBOW samples and then learns the embedding matrix as a byproduct.
 	- **SGNS + NNLM approach**: opts for a two-tiered approach where it first trains the embeddings via skip-gram with negative sampling, and then uses an NNLM to train on next-word prediction.
-2. **training approach**: Word2Vec generates $w$ training samples per window, and focuses on *surrounding context* rather than *sequential context*, which produces $w$ times as much data compared to an NNLM approach
+2. **supervised data collection approach**: For both model architectures, Word2Vec generates $w$ training samples per window, and focuses on *surrounding context* rather than *sequential context*, which produces $w$ times as much data compared to an NNLM approach. You have two approaches to this data generation:
+	- **skip-gram**: treat the surrounding context words as input, and the word in the center of the window as the supervised label.
+	- **continuous bag of words**: treat the word in the center of the window as the input, and form pairs with all the possible combinations of the surrounding context words as the supervised label.
 
 > [!IMPORTANT]
 > So basically, the effectiveness of Word2Vec comes not from the model architecture that generates the embedding matrix, but rather the quantity and quality of data it ingests via skip-gram and CBOW techniques.
 
-Here is roughly how it works:
+#### **skip-gram** and CBOW
+
+**CBOW (Continuous Bag of Words)** and **Skip-gram** are two neural network training techniques from the _Word2Vec_ approach that work in opposite directions to learn word embeddings 
+
+- **CBOW (Continuous Bag of Words):** Uses surrounding **context words** as inputs to predict a single **center target word**. For example, given the surrounding words _fox_ and _over_, the model predicts the center word _jumps_:
+
+![](https://i.imgur.com/xea4HgU.jpeg)
 
 
-#### **architecture with NNLM**
-***
-We use a deep fully connected neural network for learning Word2Vec representations, where given an input one-hot encoded word, we try to predict the context around that word by setting up supervised pairs and then trying to predict those pairs.
+- **Skip-gram:** Reverses this setup by taking the **center word** as the context input and predicting the surrounding **target words** 
 
-- **layer 1 - input layer** is the one-hot encoded representation of a word, with dimensionality $N$ in a dictionary with $N$ words.
-- **layer 2 - embedding layer**: linear layer with linear activation function, with dimensionality $d$ to represent a $d$ dimensional embedding (hyperparameter)
-- **layer 3 - hidden layer**: layer with nonlinear activation function
-- **layer 4 - output classification layer**: softmax layer of dimensionality $N$ to represent the probability of the next word. The node with the highest probability represents the index of the word in the dictionary that the model predicted as part of the context.
 
-This is a pretty simple neural network. So the effectiveness of Word2Vec comes from how we set up the data, meaning the skipgram pairs and the continuous bag of word pairs for putting in an input word and then getting and predicting the output word.
-
-After you train the network on skip-gram or CBOW pairs, now the embedding matrix of weights is located between the input layer and embedding layer, and that's the trained matrix you can use to convert one-hot encoded vectors into semantic embeddings.
-
-**training approach for the embedding matrix**
-
-1. Given an n-gram, one-hot encode it, find the appropriate embeddings via the existing randomly initialized embedding matrix of the NNLM, concatenate them, and then feed-forward it through the NNLM to get the softmax output.
-![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-2.png)
-2. Via supervised learning, calculate the error as the true one-hot encoded word minus the softmax prediction vector.
-
-![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-5.png)
-
-#### **skip-gram**
+**skip-gram details**
 
 When using skip-grams to set up data pairs, it works like so:
 
@@ -908,6 +914,42 @@ For a training corpus of $x$ words, you'll have give or take $wx$ supervised lab
 Here's another example of how skip-grams creates training labels:
 
 ![](https://jalammar.github.io/images/word2vec/skipgram-sliding-window-4.png)
+
+
+
+#### **architecture with NNLM**
+***
+When using the NNLM approach for learning word embeddings, we use a deep fully connected neural network for learning Word2Vec representations, where given an input one-hot encoded word or a one-hot encoded n-gram, we try to predict the context around that word by setting up supervised pairs via skip-gram or CBOW and then try to predict the next word given that input.
+
+So here are the steps:
+
+1. Generate supervised training pairs via CBOW to predict n-grams (where $n$ is the window size)
+2. one-hot encode the surrounding $n-1$ context words in a training sample and concatenate them together as input into the NNLM
+3. Feed forward through an embedding layer and a softmax output layer of dimensionality $N$, which is the vocabulary size.
+4. backprop
+5. The embedding matrix (weights matrix between input layer and embedding layer) will now have trained weights that can be used to create embeddings.
+
+Here is the architecture:
+
+- **layer 1 - input layer** is the concatenated one-hot encoded representations of an n-gram with dimensionality $N$ in a dictionary with $N$ words.
+- **layer 2 - embedding layer**: linear layer with linear activation function, with dimensionality $d$ to represent a $d$ dimensional embedding (hyperparameter)
+- **layer 3 - hidden layer**: layer with nonlinear activation function
+- **layer 4 - output classification layer**: softmax layer of dimensionality $N$ to represent the probability of the next word. The node with the highest probability represents the index of the word in the dictionary that the model predicted as part of the context.
+
+![](https://i.imgur.com/wMU605a.jpeg)
+
+> [!NOTE]
+> This is a pretty simple neural network. So the effectiveness of Word2Vec comes from how we set up the data, meaning the skipgram pairs and the continuous bag of word pairs for putting in an input word and then getting and predicting the output word.
+
+After you train the network on skip-gram or CBOW pairs, now the embedding matrix of weights is located between the input layer and embedding layer, and that's the trained matrix you can use to convert one-hot encoded vectors into semantic embeddings.
+
+**training approach for the embedding matrix**
+
+1. Given an n-gram, one-hot encode it, find the appropriate embeddings via the existing randomly initialized embedding matrix of the NNLM, concatenate them, and then feed-forward it through the NNLM to get the softmax output.
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-2.png)
+2. Via supervised learning, calculate the error as the true one-hot encoded word minus the softmax prediction vector.
+
+![](https://jalammar.github.io/images/word2vec/skipgram-language-model-training-5.png)
 
 #### Skip-gram with negative sampling
 
@@ -1027,14 +1069,14 @@ here is how the different hyperparameter values work in context:
 > 
 > Recurrent neural networks evaluate information "token by token." In contrast, large language models—the topic of the next section—can evaluate the whole context at once.
 
-#### how RNNs work - intuition
 
 Recurrent neural networks are particularly useful for evaluating sequences, so that the hidden layers can learn from previous runs of the neural network on earlier parts of the sequence.
 
 Here are some of the attributes of RNNs:
 
-- **encode hidden state that acts as "memory"**: RNNs maintain a hidden state for each processing layer, which gets updated sequentially with every new training sample, having an effect of "remembering" the previous training samples.
-	- RNNs intentionally run multiple times, where parts of each run feed into the next run. Specifically, hidden layers from the previous run provide part of the input to the same hidden layer in the next run. 
+- **encode hidden state that acts as "memory"**: RNNs maintain a hidden state for each processing layer called a **cell**, which gets updated sequentially with every new training sample, having an effect of "remembering" the previous training samples.
+- **each cell outputs a hidden state and cell output for a timestamp**: given 1) the current timestep input and 2) the previous cell's hidden state the RNN produces 3) the cell's current hidden state and 4) the cell output for the current time step.
+
 
 
 #### Sequence to sequence notation
@@ -1094,6 +1136,8 @@ To understand the architecture of an RNN, we should compare it to why it wouldn'
 1. **input and output sequence lengths vary across training samples**: training samples can have different input and output lengths, so a fixed ANN architecture can't handle those kinds of varying node sizes.
 	- You could try to mitigate with padding to match the largest sequence size for both input and output, but that would just leave a bunch of sparse nodes and be computationally expensive.
 2. **doesn't generalize, overfits on order**: ANNs will overfit on the order a time step value appears within a sequence, and will not generalize to other orderings.
+	- Using a feature sharing like in CNNs can significantly reduce the number of parameters in your model. That's what we will do in RNNs.
+
 
 
 ![](https://i.imgur.com/0NwoT7x.jpeg)
@@ -1107,20 +1151,13 @@ For good sequence modeling, we have to satisfy 4 criteria:
 
 So to accomplish this, we design an RNN as a repeated sequence of **cells**, where each cell takes in an input state and previous cell's hidden state and uses that to compute the new hidden state. 
 
+![](https://github.com/amanchadha/coursera-deep-learning-specialization/raw/master/C5%20-%20Sequence%20Models/Notes/Images/02.png)
+
 You have one cell architecture, but the inputs to the cell and outputs from the cell are different each time, and define a recurrence relation to facilitate repeated calculations of cells.
 
 > [!NOTE]
 > When running a RNN on a sequence like a time series, you feed in each time step sequentially into the network, and the outputs from each hidden layer carry over to the next feed forward to the network with the input being the next time step in the sequence.
 
-
-
-For example, the following figure shows a recurrent neural network that runs four times, which means it has 4 time steps.
-
-1. Notice that the values learned in the hidden layers from the first run become part of the input to the same hidden layers in the second run. 
-2. Similarly, the values learned in the hidden layer on the second run become part of the input to the same hidden layer in the third run. 
-3. In this way, the recurrent neural network gradually trains and predicts the meaning of the entire sequence rather than just the meaning of individual words.
-
-![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
 
 #### Math formalism
 
@@ -1265,6 +1302,9 @@ Now the math of the new formalism would be like so:
 ![](https://i.imgur.com/lf95yfj.jpeg)
 
 
+![](https://i.imgur.com/UeFE3Ap.jpeg)
+
+
 #### backpropagation through time
 
 We can use simple crossentropy loss for a binary classification output sequence:
@@ -1347,7 +1387,11 @@ Here are the important mathematical differences GRU and LSTM have over a basic R
 
 ![](https://i.imgur.com/YwoLKAo.jpeg)
 
+#### LSTM vs GRU
 
+LSTM are the previous older, more complicated models, while GRUs are newer and simpler because they have fewer calculations.
+
+In some different use cases, either one of these will win out over the other, but for the most part they have similar performance.
 #### Different RNN architectures
 
 Based on sequence length, there are three different types of RNN architectures along with their mathematically scoped formalism:
@@ -1398,11 +1442,11 @@ To model a recurrent network as a language model for text generation, the archit
 Here are the rules:
 
 1. **output sequence probability distribution**: Each output timestep outputs a softmax probability for the next most likely token given the previously outputted tokens.
-2. **model autoregressive behavior**: $x^{\langle t \rangle} = \hat y^{\langle t - 1 \rangle}$ is the formula that models autoregressive behavior, where each cell's input $x^{\langle t \rangle}$ is the previous cell's output  $y^{\langle t - 1 \rangle}$.
+2. **model autoregressive behavior**: $x^{\langle t \rangle} = \hat y^{\langle t - 1 \rangle}$ is the formula that models autoregressive behavior, where each cell's input $x^{\langle t \rangle}$ is the previous cell's output  $y^{\langle t - 1 \rangle}$, and first time step will have $a^{\langle t \rangle} = x^{\langle t \rangle} = \vec 0$
 
-Another way to think about how this models a language model is that $y^{\langle t - 1 \rangle}$ models the probability of observing a sequence of tokens like so, where random variable $\Theta$ models the softmax distribution of observing tokens from the dictionary:
+Another way to think about how this models a language model is that $Y^{\langle t \rangle}$ models the probability distribution of observing a sequence of tokens like so, and then you sample from $Y^{\langle t \rangle}$ to get the cell output (and next input token) $\hat y^{\langle t  \rangle}$
 
-$$y^{\langle t \rangle} = P(\Theta | \hat y^{\langle t - 1 \rangle}, \hat y^{\langle t - 2 \rangle} \cdots \hat y^{\langle 1 \rangle})$$
+$$Y^{\langle t \rangle} = P(\hat y^{\langle t  \rangle} | \hat y^{\langle t - 1 \rangle}, \hat y^{\langle t - 2 \rangle} \cdots \hat y^{\langle 1 \rangle})$$
 
 ![](https://i.imgur.com/7mas5Xa.jpeg)
 
@@ -1433,6 +1477,52 @@ Here is how the inference with random sampling works:
 
 $$x^{\langle t \rangle} \sim \hat y^{\langle t -1 \rangle}$$
 3. Continue this recurrence relation until the sampled $x^{\langle t \rangle}$ equals the `<EOS>` token, which signals that the sequence should end.
+
+#### Autoregressive encoder-decoder for machine translation
+
+An **RNN-based autoregressive encoder-decoder** is a sequence-to-sequence architecture that reads an input sequence with one [recurrent neural network (RNN)](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/lbu6s/understanding-language-models%3A-encoding-and-decoding-context-with-attention) (the **encoder**) and generates an output sequence one token at a time with another RNN (the **decoder**).
+
+This type of network is used for **machine translation** to capture context in one language to effectively translate it to another. 
+
+> [!NOTE]
+> The encoder and decoder are essential for machine translation so that we get full context of the input language to translate before we translate it, which will not work with the original "generate as you go" architecture of a normal RNN.
+
+here's how the two components work:
+
+- **Encoder (reading and summarizing):** Takes input embeddings (such as static [Word2Vec](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/ch1aa/understanding-language-models%3A-\(word\)-embeddings) vectors) step by step and updates a **hidden state** that carries memory of earlier tokens. 
+	- In the basic setup without attention, its final hidden state acts as a single **context embedding** summarizing the whole input.
+	- The encoder has a **many to one** architecture, where it outputs a **context embedding** $y^{\langle T_y \rangle}$ at the final timestep. 
+    
+- **Decoder (generating step by step):** Starts from that context embedding and generates output tokens one at a time in an autoregressive manner.
+	- **Autoregressive** means each newly generated token (like `"Ik"`) is fed back in as an input to help generate the next token (like `"hou"`).
+	- The decoder has a **one to many** architecture, where it takes the **context embedding** as input, and then outputs a sequence of tokens.
+
+So basically here's the high level process:
+
+1. Input sequence $x$ in language 1 gets tokenized
+2. Encoder with many-to-one architecture processes input sequence $x$, outputs the **context embedding** as the single output value.
+3. Decoder with one-to-many architecture takes in the context embedding as input, produces output sequence as tokens in language 2.
+
+
+![](https://i.imgur.com/T6a2kXb.jpeg)
+
+
+
+![](https://i.imgur.com/MpTHMgr.jpeg)
+
+
+1. The input sentence is tokenized via some static embedding model (e.g. word2vec)
+2. The encoder RNN processes the input tokens and outputs a **context embedding**, which is a single embedding design to represent semantic meaning of the entire sentence input.
+3. The decoder takes the context embedding as input, and then outputs the most likely next token based on that.
+4. The output token is then embedded via the static embedding model and is appended as a new token embedding to the end of the input.
+5. This **autoregressive** cycle repeats until the output token is the "end" token.
+
+
+
+![](https://i.imgur.com/yDesz9w.jpeg)
+
+
+
 
 ### LSTM
 
@@ -1491,7 +1581,52 @@ $$c_t = f_t \times c_{t-1} + i_t \times \hat c_t$$
 $$o_t = \sigma(h_{t-1} + x_t)$$
 $$h_t = o_t \times \tanh(c_t)$$
 
+#### Alternative notation
 
+Here is how we describe the alternative notation of a LSTM
+
+- $c^{\langle t \rangle}$ is the memory cell state
+- $c^{\langle t - 1 \rangle}$ is the previous memory cell state
+- $a^{\langle t \rangle}$ is the hidden state
+- $a^{\langle t - 1 \rangle}$ is the previous hidden state
+- $\tilde c^{\langle t \rangle}$ is the candidate for replacing the previous cell memory to become the new cell memory.
+- $\Gamma_u$ is the **update gate**, which decides whether the cell memory  $c^{\langle t \rangle}$ should be updated or not with the candidate value, working exactly the same as how it does in a GRU.
+- $\Gamma_f$ is the **forget gate**, which decides how much the previous cell memory  $c^{\langle t - 1\rangle}$ should be remembered and used to influence the new cell state calculation.
+
+Here are the formula:
+
+1. Calculate candidate cell state $\tilde c^{\langle t \rangle}$:
+
+$$\tilde c^{\langle t \rangle} = \tanh(W_c [a^{\langle t - 1 \rangle}. x^{\langle t \rangle}])$$
+2. Calculate the three gates:
+
+$$ \begin{aligned} \Gamma_u &= \sigma\left(W_u \left[a^{\langle t-1 \rangle}, x^{\langle t \rangle}\right] + b_u\right) \\ \Gamma_f &= \sigma\left(W_f \left[a^{\langle t-1 \rangle}, x^{\langle t \rangle}\right] + b_f\right) \\ \Gamma_o &= \sigma\left(W_o \left[a^{\langle t-1 \rangle}, x^{\langle t \rangle}\right] + b_o\right) \end{aligned} $$
+3. Calculate the new cell state:
+
+$$
+c^{\langle t \rangle} = \Gamma_u * \tilde{c}^{\langle t \rangle} + \Gamma_f * c^{\langle t-1 \rangle}
+$$
+
+4. Calculate the new hidden state:
+
+$$a^{\langle t \rangle} = \Gamma_o * \tanh(c^{\langle t \rangle})$$
+
+Here is the diagram and equations:
+
+
+![](https://i.imgur.com/pE3K2r8.jpeg)
+Now it's important to understand the dimensionality of all this new notation:
+$c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r, \Gamma_o, a^{\langle t \rangle}$ all have the exact same dimensionality, because they all try to update the same memory cell and same hidden state.
+
+- **Dimensionality intuition**: Think of $c^{\langle t \rangle}$ as a **row of dedicated sticky notes** (one slot per hidden dimension). Dimension 1 might track _"Is the subject singular or plural?"_, Dimension 2 might track _"Are we talking about food/hunger?"_, and Dimension 3 might track _"Are we inside a relative clause (`which...`)?"_.
+- **Consequence**: the higher the dimensionality of the cell memory, the more context and long-term dependencies it can encode.
+
+$$\text{for } n \in N: c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r, \Gamma_o, a^{\langle t \rangle} \in \mathbb{R}^n$$
+
+> [!IMPORTANT]
+> **Why element-wise multiplication?**
+> ***
+> So when multiplying any of $c^{\langle t \rangle}, \tilde c^{\langle t \rangle}, \Gamma_u, \Gamma_r$ together, because they all have the same dimensionality, remember that it has to be **element-wise** vector multiplication as to maintain the same dimensions. 
 
 ### GRU
 
@@ -1625,49 +1760,19 @@ The final cell memory equation has the intuition of being a bernoulli trial of t
 > 
 > $$\frac{\partial c^{\langle t \rangle}}{\partial c^{\langle t-1 \rangle}} \approx 1 - \Gamma_u \approx 1$$
 
-### Autoregressive encoder-decoder for machine translation
+#### GRU calculation example
 
-An **RNN-based autoregressive encoder-decoder** is a sequence-to-sequence architecture that reads an input sequence with one [recurrent neural network (RNN)](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/lbu6s/understanding-language-models%3A-encoding-and-decoding-context-with-attention) (the **encoder**) and generates an output sequence one token at a time with another RNN (the **decoder**).
+Let's use this problem formalism:
 
-This type of network is used for **machine translation** to capture context in one language to effectively translate it to another. 
-
-> [!NOTE]
-> The encoder and decoder are essential for machine translation so that we get full context of the input language to translate before we translate it, which will not work with the original "generate as you go" architecture of a normal RNN.
-
-here's how the two components work:
-
-- **Encoder (reading and summarizing):** Takes input embeddings (such as static [Word2Vec](https://learn.deeplearning.ai/courses/how-transformer-llms-work/lesson/ch1aa/understanding-language-models%3A-\(word\)-embeddings) vectors) step by step and updates a **hidden state** that carries memory of earlier tokens. 
-	- In the basic setup without attention, its final hidden state acts as a single **context embedding** summarizing the whole input.
-	- The encoder has a **many to one** architecture, where it outputs a **context embedding** $y^{\langle T_y \rangle}$ at the final timestep. 
+- Hidden/memory dimension $n_c = 2$ (let's imagine **dim 1 = singular/plural subject**, **dim 2 = current action/topic**).
     
-- **Decoder (generating step by step):** Starts from that context embedding and generates output tokens one at a time in an autoregressive manner.
-	- **Autoregressive** means each newly generated token (like `"Ik"`) is fed back in as an input to help generate the next token (like `"hou"`).
-	- The decoder has a **one to many** architecture, where it takes the **context embedding** as input, and then outputs a sequence of tokens.
-
-So basically here's the high level process:
-
-1. Input sequence $x$ in language 1 gets tokenized
-2. Encoder with many-to-one architecture processes input sequence $x$, outputs the **context embedding** as the single output value.
-3. Decoder with one-to-many architecture takes in the context embedding as input, produces output sequence as tokens in language 2.
-
-
-![](https://i.imgur.com/T6a2kXb.jpeg)
+- Input word embedding dimension $n_x = 2$.
+    
+- Concatenated vector $\bigl[c^{\langle t-1 \rangle}, x^{\langle t \rangle}\bigr]$ has shape $(4 \times 1)$, so every weight matrix $W_u, W_r, W_c$ has shape $(2 \times 4)$, and every bias $b_u, b_r, b_c$ has shape $(2 \times 1)$.
 
 
 
-![](https://i.imgur.com/MpTHMgr.jpeg)
-
-
-1. The input sentence is tokenized via some static embedding model (e.g. word2vec)
-2. The encoder RNN processes the input tokens and outputs a **context embedding**, which is a single embedding design to represent semantic meaning of the entire sentence input.
-3. The decoder takes the context embedding as input, and then outputs the most likely next token based on that.
-4. The output token is then embedded via the static embedding model and is appended as a new token embedding to the end of the input.
-5. This **autoregressive** cycle repeats until the output token is the "end" token.
-
-
-
-![](https://i.imgur.com/yDesz9w.jpeg)
-
+![](https://i.imgur.com/5sLOpA9.jpeg)
 
 
 ### RNNs for image description
@@ -1676,6 +1781,52 @@ RNNs can even be used to explain what an image represents via convolutional feat
 
 
 ![](https://i.imgur.com/kXknVu0.jpeg)
+
+### bidirectional RNNs
+
+- **unidirectional RNNs**: each cell calculation only uses calculations from previous cells and current timestep
+- **bidrectional RNNs**: include past and forward recurrent components, so it factors in future timesteps into current cell calculations.
+
+Bidirectional RNNs are useful in use cases where future time steps change the semantic understanding of a current timestep, like in grammar of languages.
+
+To achieve this, we have a **forward recurrent** component and a **backward recurrent component**, transforming a unidrectional rnn into an acyclic graph computation:
+
+- **forward recurrent component**: denote $\overrightarrow{a}^{\langle t \rangle}$ as the hidden state calculated from the previous cell, which uses $a^{\langle t - 1\rangle}$ and $x^{\langle t\rangle}$ in the computation.
+- **backward recurrent component**: denote $\overleftarrow{a}^{\langle t \rangle}$ as the hidden state calculated from the previous cell, which uses $a^{\langle t + 1\rangle}$ and $x^{\langle t\rangle}$ in the computation.
+
+Then to calculate the output at each time step would include both the forward recurrent component and the backward recurrent component in the calculation:
+
+$$
+\hat{y}^{\langle t \rangle} = g\left(W_y \left[\overrightarrow{a}^{\langle t \rangle}, \overleftarrow{a}^{\langle t \rangle}\right] + b_y\right)
+$$
+
+
+> [!NOTE]
+> You can also adapt these standard RNN component cell blocks to be LSTM or GRU blocks, the math is the same with the addition of gates, which is easy since gates are self-contained.
+
+### Deep RNNs
+
+Deep RNNs add multiple hidden layers to a cell calculation, basically treating it like a normal neural network for each time step, which then feeds into the next neural network cell calculation.
+
+For example, the following figure shows a recurrent neural network that has 4 layers:
+
+1. Notice that the values learned in the hidden layers from the first run become part of the input to the same hidden layers in the second run. 
+2. Similarly, the values learned in the hidden layer on the second run become part of the input to the same hidden layer in the third run. 
+3. In this way, the recurrent neural network gradually trains and predicts the meaning of the entire sequence rather than just the meaning of individual words.
+
+![](https://developers.google.com/static/machine-learning/glossary/images/RNN.svg)
+
+Here is the notation:
+
+- $a^{[l]\langle t \rangle}$: hidden state of the cell at timestep $t$ and in layer $l$, and to calculate this, it uses the previous cell calculation vertically (previous layer) and horizontally (previous timestep)
+
+
+![](https://i.imgur.com/eSLJzFa.jpeg)
+
+$$
+a^{[l]\langle t \rangle} = g\left(W_a^{[l]}\left[a^{[l]\langle t-1 \rangle}, a^{[l-1]\langle t \rangle}\right] + b_a^{[l]}\right)
+$$
+
 
 ## Transformers
 
