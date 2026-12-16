@@ -696,7 +696,7 @@ Understanding how univariate linear regression works will give you a foundationa
 
 ### Algebraic formulation
 
-#### Model and cost
+#### Model: formalism 1
 
 To model $y = mx+b$, we want to find a function $\hat f(x; m,b) = \hat y$ (this notation means that $x$ is variable while $m$ and $b$ are fixed parameters) that is a good approximation for that line.
 
@@ -720,11 +720,6 @@ So our goal is this:
 
 $$\min_{\hat f} C = \min_{\hat f} \sum_i (mx^{(i)} + b - y^{(i)})^2$$
 
-There is also alternative notation:
-
-
-#### Gradient descent
-
 For a single training sample, we calculate $loss(m, b; x, y) = (mx^{(i)} + b - y^{(i)})^2$. 
 
 We then want to calculate the gradient of loss with respect to parameters $m$ and $b$ to figure out how to change those parameters.
@@ -737,12 +732,64 @@ We then want to calculate the gradient of loss with respect to parameters $m$ an
 ![](https://developers.google.com/static/machine-learning/crash-course/linear-regression/images/gradient-descent.png)
 
 
+#### Model: formalism 2
+
+
+A common formalism for univariate linear regression is this:
+
+- $w$: the **weight** parameter, also known as the slope in a linear regression context.
+- $b$: the **bias** parameter, also known as the y-intercept in a linear regression context.
+
+$$\hat y = f_{w,b}(x) = wx + b$$
+
+
+
+Then you have these other notation:
+
+- $m$: the number of training samples in the dataset.
+- ($x^{(i)}$, $y^{(i)}$): a training sample pair, the $i$th training sample out of $m$ training samples in the dataset
+- $\hat y^{(i)}$: the prediction on the $i$th training sample.
+
+$$\hat y^{(i)} = f_{w,b}(x^{(i)}) = wx^{(i)} + b$$
+
+Then for training set $\set{(x_i, y_i) : 1 \le i \le m }$, you have these cost formalisms:
+
+We use the mean squared error cost function because it is convex for linear regression.
+
+
+$$  
+J(w , b) = \frac{1}{2m}\sum_{i=1}^{m}{(\hat y^{(i)} - y^{(i)})^2}  = \frac{1}{2m}\sum_{i=1}^{m}{(f_{w,b}(x^{(i)}) - y^{(i)})^2}
+$$
+
+The objective of the cost function is to find $w$ and $b$ that minimize $J$, which intuitively tries to find the parameters that cause $\forall(i \in [1, m]): \hat y^{(i)} \approx y^{(i)}$:
+
+1. Initialize parameters randomly:
+
+$$w = b = 0$$
+2. Set up the partial derivative equations to solve this objective of minimizing the cost function:
+
+$$\min J_{w, b} (w, b)$$
+
+3. Repeat the gradient descent update steps:
+![](https://i.imgur.com/jr9zBWR.jpeg)
+
 ### Gradient descent basics
 
 Here's some basic terminology concerning gradient descent:
 
 - **loss curve**: plotting cost against number of iterations to view the "elbow" of diminishing returns for when to stop gradient descent.
 - **learning rate**: a percentage multiplier quantifying the proportion of the gradient to step down.
+
+#### Simultaneous update
+
+There are 2 ways to perform gradient descent updates in your code:
+
+- **simultaneous update**: when you calculate all gradients for all parameters before doing the updates simultaneously.
+- **Non-simultaneous update**:This is the incorrect way because if you change a parameter before you calculate the next gradient, that leads to a different gradient descent calculation because it's a different cost calculation. But in the end, even though this is incorrect, this also works just fine, but you shouldn't do it.
+
+
+![](https://i.imgur.com/Nvmk7eZ.jpeg)
+
 
 #### Loss curve
 
@@ -757,10 +804,10 @@ The following is what a typical loss curve looks like:
 
 #### Learning rate
 
-[**Learning rate**](https://developers.google.com/machine-learning/glossary#learning-rate) is a floating point number you set that influences how quickly the model converges. 
+[**Learning rate**](https://developers.google.com/machine-learning/glossary#learning-rate) is a floating point number you set that influences how quickly the model converges. For notation, we use learning rate as $\alpha$:
 
-- If the learning rate is too low, the model can take a long time to converge.
-- However, if the learning rate is too high, the model never converges, but instead bounces around the weights and bias that minimize the loss.
+- **If $\alpha$ is too small**: the model can take a long time to converge.
+- **If $\alpha$ is too large**: the model never converges, but instead bounces around the weights and bias that minimize the loss.
 
 The difference between the old model parameters and the new model parameters is proportional to the slope of the loss function multiplied by the learning rate.
 
@@ -954,6 +1001,34 @@ print("R^2 Test: {}".format(r2_reg_model_test))
 
 ### Model
 
+#### Formalism 1
+
+We represent multivartiate linear regression like so:
+
+$$  
+\hat y_i = \vec w \cdot \vec x_i + b  
+$$
+
+- $\vec x_i$: a single training sample, the **vector** of the input values.
+- $\vec w$: the parameters for the model, the **vector** of the parameters.
+- $b$: the bias, a **scalar** single value, acting as the y-intercept.
+- $\hat y_i$: the **scalar** value a model predicts for a single training example.
+
+We can vectorize it like so:
+
+$$  
+\hat y = W^TX + b  
+$$
+
+- $X$: the matrix of training data, of size $n \times m$, transposed from $m \times n$ to make the dimensions work out.
+- $W^T$: the parameters for the model, reshaped as a $1 \times n$ column vector.
+- $b$: the bias, acting as the y-intercept, broadcasted addition across all the columns of the vector.
+- $\hat y$: the values that the model predicts, as a $1 \times m$ column vector.
+
+We do $W^T X$ because the final dimension must be a $1 \times m$ column vector, which represents all the predicted values across all training samples.
+
+#### Formalism 2
+
 For linear regression, the hypothesis will be a linear equation with any amount of features. This can be univariate or multivariate linear regression:
 
   
@@ -969,7 +1044,6 @@ Alternative notation is something like:
 
 The goal in linear regression is to minimize the squared error consisting of all the data points:
 
-  
 
 $$C = \sum (\hat{y} - y)^2$$
 
