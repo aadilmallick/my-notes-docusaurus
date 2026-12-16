@@ -583,7 +583,7 @@ There's a tradoff between bias and variance.
 	- bias increases, because a less complex model has more rigid assumptions.
 	- variance decreases, because a less complex model is less sensitive to change when trained on different data sets.
 
-#### Learning curves
+#### Learning curves and overfitting mitigations
 
 We can see if a model is overfitting or underfitting by plotting a **learning curve**, which plots the model accuracy/performance on the y-axis against the number of training examples on the x-axis.
 
