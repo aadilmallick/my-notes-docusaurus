@@ -1102,7 +1102,6 @@ We have several choices of loss functions for linear regression:
 
 ## Logistic Regression
 
-### Problem and intuition
 
 ### Model
 
@@ -1118,6 +1117,29 @@ $$P(y=1) = \frac{1}{1 + e^{-z}}$$
 
 Where $z = \beta_0 + \beta_1 x_1 + ... + \beta_n x_n$.
 
+#### Formalism 
+
+Given there are $n$ features in the input data, meaning the dimensionality of the data is $n$, and if our dataset is as follows:
+
+$$\set{(\vec x^{(i)}, y^{(i)}) : 1 \le i \le m, \vec x^{(i)} \in \mathbb{R^n}, y^{(i)} \in \set{0, 1} }$$
+Then the following notation:
+
+- $X$: a $n \times m$ (transposed for computation simplicity) matrix of input data, with rows denoting training data and columns as features.
+- $Y$: a $1 \times m$ row vector that contains all the labels $\forall(1 \le i \le m): y^{(i)}$
+	- $y^{(i)}$: the label for the associated input data $\vec x^{(i)}$
+	- $\hat y^{(i)}$: the model's predicted value for the associated input data $\vec x^{(i)}$
+- $\vec x^{(i)}$: denotes the column vector as the $i$th column or training sample of $X$, with dimensions $(n, 1)$.
+- $\vec w$: the vector of parameters, standard $\vec w \in \mathbb{R}^n$ row vector, reshaped to have dimensions $(n, 1)$
+- $b$: a scalar value
+
+Logistic regression just wraps this standard multivariate linear regression problem into a sigmoid function:
+
+
+$$\hat y^{(i)} = f_{\vec{w}, b}(\vec{x}^{(i)}) = \sigma(\vec{w}^T \vec x^{(i)} + b) =  \frac{1}{1 + e^{-(\vec{w} \cdot \vec{x}^{(i)} + b)}}
+$$
+Then the model objective is to maximize the probability below:
+
+$$\hat y^{(i)} = P(y^{(i)} = 1 | x^{(i)})$$
 
 #### What are Odds and Log Odds?
 
@@ -1139,7 +1161,7 @@ While we interpret the output as a probability ($p$), the model itself is essent
 
     The Logistic Regression model assumes that this Log Odds value is a linear combination of your input features.
 
-```py
+```python
 import numpy as np
 
 # Let's see how Probabilities map to Log Odds
@@ -1157,12 +1179,31 @@ for p in probabilities:
     print(f"{p:<10.2f} | {o:<10.2f} | {lo:<10.2f}")
 ```
 
-#### Binary cross-entropy loss
+#### Binary crossentropy loss
+
+The cost function for logistic regression will be the binary crossentropy loss, which is convex for the sigmoid activation function.
+
+$$  
+L(\hat y^{(i)},  y^{(i)}) = -(y^{(i)} \ln{\hat y^{(i)}} + (1 - y^{(i)})\ln({1 - \hat y^{(i)}}))  
+$$
 
 
 ![](https://i.imgur.com/O74mGNT.jpeg)
 
 
+- If $y^{(i)}=1$: then the loss function reduces to $L(\hat y^{(i)}, y^{(i)}) = -\log{\hat y^{(i)}}$, and the following behaviors are seen:
+	- If $\hat y^{(i)} \approx 1$, then the loss approaches 0
+	- If $\hat y^{(i)} \approx 0$, then the loss approaches infinity.
+- If $y^{(i)}=0$: then the loss function reduces to $L(\hat y^{(i)}, y^{(i)}) = -\log(y{\hat y^{(i)}}$, and the following behaviors are seen:
+	- If $\hat y^{(i)} \approx 1$, then the loss approaches 0
+	- If $\hat y^{(i)} \approx 0$, then the loss approaches infinity.
+
+
+Then we have sum up all the losses across all the training samples and average it to get the total cost for the model:
+
+$$  
+C = \frac{1}{m}\sum_{i=1}^m L(\hat y^{(i)}, y^{(i)})  
+$$
 ### Logistic regression with regularization
 
 Logistic regression uses L2 regularization, the hyperparameter $C$ controls that behavior, acting as the penalty for regularization.
