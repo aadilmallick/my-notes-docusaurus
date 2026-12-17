@@ -1,6 +1,20 @@
 
 
+## Resources
+
+```embed
+title: "Google Colab"
+image: "https://colab.research.google.com/img/colab_favicon_256px.png"
+description: ""
+url: "https://colab.research.google.com/drive/1YN-SXzGi1JtepGfs_5YxYN3TPOQhSySG?usp=sharing"
+favicon: ""
+aspectRatio: "100"
+```
+
+
 ## An overview of machine learning
+
+
 
 
 ### Terminology
@@ -1133,12 +1147,36 @@ Then the following notation:
 Logistic regression just wraps this standard multivariate linear regression problem into a sigmoid function:
 
 
-$$\hat y^{(i)} = f_{\vec{w}, b}(\vec{x}^{(i)}) = \sigma(\vec{w}^T \vec x^{(i)} + b) =  \frac{1}{1 + e^{-(\vec{w} \cdot \vec{x}^{(i)} + b)}}
+$$\hat y^{(i)}  = \sigma(z) = \sigma(\vec{w}^T \vec x^{(i)} + b) =  \frac{1}{1 + e^{-(\vec{w} \cdot \vec{x}^{(i)} + b)}}
 $$
 Then the model objective is to maximize the probability below:
 
 $$\hat y^{(i)} = P(y^{(i)} = 1 | x^{(i)})$$
+Then to vectorize this, use this formalism:
 
+- $X$: a $n \times m$ (transposed for computation simplicity) matrix of input data, with rows denoting training data and columns as features.
+- $Y$: a $1 \times m$ row vector that contains all the labels $\forall(1 \le i \le m): y^{(i)}$
+	- $y^{(i)}$: the label for the associated input data $\vec x^{(i)}$
+	- $\hat y^{(i)}$: the model's predicted value for the associated input data $\vec x^{(i)}$
+- $\vec w$: the vector of parameters, standard $\vec w \in \mathbb{R}^n$ row vector, reshaped to have dimensions $(n, 1)$ and then transposed to have dimensions $(1, n)$ as $w^T$ as a row vector.
+- $\vec b$: a scalar value, broadcasted to be a $1 \times m$ row vector to act as the bias for all training samples.
+
+Here is how the vectorized feed-forward would look like:
+
+```python
+def sigmoid(x):
+  return 1 / (1 + np.exp(-x))
+
+def logistic_regression_forward(X: np.ndarray, Y: np.ndarray, w: np.ndarray, b: float):
+  n, m = X.shape
+  assert Y.shape == (1, m)
+  assert w.shape == (n, 1)
+
+  Z = np.dot(w.T, X) + b
+  Y_hat = sigmoid(Z)
+
+  return Y_hat
+```
 #### What are Odds and Log Odds?
 
 While we interpret the output as a probability ($p$), the model itself is essentially a linear model for the **Log Odds** (also called the **Logit**).
@@ -1200,8 +1238,29 @@ $$
 Then we have sum up all the losses across all the training samples and average it to get the total cost for the model:
 
 $$  
-C = \frac{1}{m}\sum_{i=1}^m L(\hat y^{(i)}, y^{(i)})  
+J(\vec w, b) = \frac{1}{m}\sum_{i=1}^m L(\hat y^{(i)}, y^{(i)})  
 $$
+
+#### Gradient descent
+
+These are the vectorized formulas for calculating the gradients of cost with respect to the parameters $w$ and $b$:
+
+
+
+1. Calculate 
+2. Calculate 
+
+> [!NOTE]
+> Derivative of sigmoid
+> ***
+> The derivative of the sigmoid function is pretty simple, and it's calculated like so.
+> 
+> $$\sigma'(x) = \sigma(x) (1 - \sigma(x))$$
+> And here's the scratch work:
+> 
+> ![](https://i.imgur.com/zKdWPqX.jpeg)
+> 
+
 ### Logistic regression with regularization
 
 Logistic regression uses L2 regularization, the hyperparameter $C$ controls that behavior, acting as the penalty for regularization.
