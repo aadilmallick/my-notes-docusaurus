@@ -1079,10 +1079,8 @@ We do $W^T X$ because the final dimension must be a $1 \times m$ column vector, 
 
 For linear regression, the hypothesis will be a linear equation with any amount of features. This can be univariate or multivariate linear regression:
 
-  
 
 $$h_\beta (x) = \beta_0 + \beta_1 x $$
-
 $$ h_\beta (x) = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + ... $$
 
 Alternative notation is something like:
@@ -1194,9 +1192,9 @@ $$
 - If $y^{(i)}=1$: then the loss function reduces to $L(\hat y^{(i)}, y^{(i)}) = -\log{\hat y^{(i)}}$, and the following behaviors are seen:
 	- If $\hat y^{(i)} \approx 1$, then the loss approaches 0
 	- If $\hat y^{(i)} \approx 0$, then the loss approaches infinity.
-- If $y^{(i)}=0$: then the loss function reduces to $L(\hat y^{(i)}, y^{(i)}) = -\log(y{\hat y^{(i)}}$, and the following behaviors are seen:
-	- If $\hat y^{(i)} \approx 1$, then the loss approaches 0
-	- If $\hat y^{(i)} \approx 0$, then the loss approaches infinity.
+- If $y^{(i)}=0$: then the loss function reduces to $L(\hat y^{(i)}, y^{(i)}) = -\log(1 - {\hat y^{(i)}})$, and the following behaviors are seen:
+	- If $\hat y^{(i)} \approx 0$, then the loss approaches 0
+	- If $\hat y^{(i)} \approx 1$, then the loss approaches infinity.
 
 
 Then we have sum up all the losses across all the training samples and average it to get the total cost for the model:
