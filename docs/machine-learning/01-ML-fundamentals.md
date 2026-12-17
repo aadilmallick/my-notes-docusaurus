@@ -773,13 +773,43 @@ $$\min J_{w, b} (w, b)$$
 3. Repeat the gradient descent update steps:
 ![](https://i.imgur.com/jr9zBWR.jpeg)
 
+
+### Algorithms for learning
+
+There are several algorithms to minimize or maximize some objective rather than just gradient descent. For linear regression, you have the following:
+
+- **normal equation**: uses matrix multiplication and pseudo-inverses to solve directly for the parameters of a multivariate linear regression problem. 
+	- However, this is costly and very computationally expensive after about 10,000 features. So gradient descent is recommended instead on large data sets.
+- **gradient descent**: a non-deterministic (depending on initial parameters) iterative algorithm that calculates how the parameters of a model affect the cost/error, then updates the parameter in the opposite direction of the gradient (Hence the name Gradient Descent) to decrease the cost.
 ### Gradient descent basics
 
 Here's some basic terminology concerning gradient descent:
 
 - **loss curve**: plotting cost against number of iterations to view the "elbow" of diminishing returns for when to stop gradient descent.
 - **learning rate**: a percentage multiplier quantifying the proportion of the gradient to step down.
+- **loss**: the error function that models the difference concerning single training sample of the prediction vs the expectation.
+- **cost**: an aggregation of all the losses in a single dataset pass, most often as a simple average.
 
+#### Theory
+
+Gradient descent is an algorithm where for each parameter in your model, you calculate the gradient of the cost with respect to that parameter, and then update the parameter accordingly based on how it affects the cost.
+
+The basic formalism of gradient descent for any model is like so:
+
+For parameters $\theta_0 ... \theta_n$ , and cost function $J(\theta_0,\theta_1...\theta_n)$ , calculate the gradient of cost with respect to parameters, and then perform a simultaneous update:
+
+$$\theta_j = \theta_j - \alpha \frac{\partial J(\theta_0 ... \theta_n)}{\partial \theta_j}$$
+
+> [!NOTE]
+> Why do we move in the direction of the gradient? 
+> ***
+> Well, basically it's because if the gradient of the cost with respect to a parameter is positive, that means that increasing that parameter causes the cost to increase and decreasing that parameter causes the cost to decrease, so we know exactly which direction to turn that knob/parameter in order to decrease the cost effectively, which is the negative of the gradient.
+
+here are two facts of gradient descent behavior:
+
+- if a cost function is a convex function (no local minima, only global minimum), then gradient descent will always lead to the best possible solution because it will always converge to the global minimum.
+- Gradient descent can converge to a local min even with a fixed learning rate.
+    - Gradient becomes smaller as we approach min → proportional steps → smaller steps
 #### Simultaneous update
 
 There are 2 ways to perform gradient descent updates in your code:
@@ -1005,6 +1035,11 @@ print("R^2 Test: {}".format(r2_reg_model_test))
 
 We represent multivartiate linear regression like so:
 
+
+![](https://i.imgur.com/rCqkcKu.jpeg)
+
+
+
 $$  
 \hat y_i = \vec w \cdot \vec x_i + b  
 $$
@@ -1013,6 +1048,8 @@ $$
 - $\vec w$: the parameters for the model, the **vector** of the parameters.
 - $b$: the bias, a **scalar** single value, acting as the y-intercept.
 - $\hat y_i$: the **scalar** value a model predicts for a single training example.
+
+**Vectorization**
 
 We can vectorize it like so:
 
@@ -1026,6 +1063,17 @@ $$
 - $\hat y$: the values that the model predicts, as a $1 \times m$ column vector.
 
 We do $W^T X$ because the final dimension must be a $1 \times m$ column vector, which represents all the predicted values across all training samples.
+
+
+
+![](https://i.imgur.com/5iO7UOA.jpeg)
+
+
+**Gradient descent**
+
+
+![](https://i.imgur.com/wmAJvhT.jpeg)
+
 
 #### Formalism 2
 

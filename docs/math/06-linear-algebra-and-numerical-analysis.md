@@ -779,3 +779,17 @@ where $Q$ is unitary and $T$ is upper triangular.
 Numerical relevance:
 
 - Many eigenvalue algorithms are based on Schur form because it’s stable.
+
+## Regression
+
+### Normal equation
+
+The normal equation is a mathematic way to solve for the parameters of a model using only a single calculation of matrix multiplication and finding the pseudoinverse:
+
+$$w = (X^T X)^{-1}X^T y$$
+
+- $X$ the $m \times n$ matrix of all the input features
+	- $\vec x_i$: represents the $i$th row of the matrix, which is also the $i$th training sample.
+	- $\vec x_0$: first row, every entry is a 1 to represent multiplication by the bias.
+- $\vec y$: the vector containing all the training labels, where $y_i$ represents the $i$th training label or target value.
+### OLS (least squares linear regression)
