@@ -14,4 +14,11 @@ Here are core elements of getting people to view your content:
 - **title and thumbnail**: good title, and then thumbnail that represents the overall vibe of the content
 - **content**: rephrasing something old in a new way, to make people's ears perk up.
 
+#### Routine for success
+
+- **Publish notes daily**: being a real person on substack notes and offering valuable insights instead of just being a link dump lets you gain traction.
+- **Publish content weekly:** Pick a realistic schedule (e.g., once a week) so readers know when to expect you, and then publish a full article, video, or podcast once a week.
+	- **Focus on niche value:** Write deep dives, tutorials, behind-the-scenes breakdowns, or curated resources for a specific audience.
+- **Keep everything free at first:** Focus entirely on building trust and growing your email list to a few hundred or a thousand engaged readers before putting up a paywall.
+
 ### Monetization
