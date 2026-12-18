@@ -158,7 +158,7 @@ Design beautiful apps, practice Test-Driven Development, write outstanding techn
 | **Test-Driven Development (TDD)**| [Software Development: TDD](08-TDD.md) | Writing robust, regression-free units by practicing red-green refactoring. |
 | **Technical Writing Guide** | [Software Development: Technical Writing](./software-development/10-technical-writing-guide.md) | Keep things simple, punchy, and structured for your reader. |
 | **Figma Basics** | [Software Development: Figma](./software-development/09-figma.md) | Mastering shortcut keys, layout frames, and components. |
-| **Career & Startups** | [Product Development: All About Startups](./product-development/2-all-about-startups.md) | Launching digital products, finding market fit, and landing tech jobs. |
+| **Career & Startups** | [Product Development: All About Startups](2-all-about-startups.md) | Launching digital products, finding market fit, and landing tech jobs. |
 
 ---
 
