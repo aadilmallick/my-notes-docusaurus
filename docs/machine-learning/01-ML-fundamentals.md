@@ -1152,14 +1152,22 @@ $$
 Then the model objective is to maximize the probability below:
 
 $$\hat y^{(i)} = P(y^{(i)} = 1 | x^{(i)})$$
+
+#### Vectorized formalism
+
 Then to vectorize this, use this formalism:
 
 - $X$: a $n \times m$ (transposed for computation simplicity) matrix of input data, with rows denoting training data and columns as features.
 - $Y$: a $1 \times m$ row vector that contains all the labels $\forall(1 \le i \le m): y^{(i)}$
 	- $y^{(i)}$: the label for the associated input data $\vec x^{(i)}$
+- $\hat Y$: a $1 \times m$ row vector that contains all the predicted values $\forall(1 \le i \le m): \hat y^{(i)}$
 	- $\hat y^{(i)}$: the model's predicted value for the associated input data $\vec x^{(i)}$
 - $\vec w$: the vector of parameters, standard $\vec w \in \mathbb{R}^n$ row vector, reshaped to have dimensions $(n, 1)$ and then transposed to have dimensions $(1, n)$ as $w^T$ as a row vector.
 - $\vec b$: a scalar value, broadcasted to be a $1 \times m$ row vector to act as the bias for all training samples.
+
+
+
+
 
 Here is how the vectorized feed-forward would look like:
 
