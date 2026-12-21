@@ -31,15 +31,21 @@ Here are the basic steps I use for a general workflow
 
 ### Slash commands
 
-|Slash Command|Description|
-|:--|:--|
-|`/goal`|Run until the specified task is completely finished, not asking for intermediate input from the user.|
-|`/grill-me`|Before starting to implement, ask questions back to align on the specific details of the plan.|
-|`/schedule`|Run an instruction as a one-time timer in the future or on a recurring schedule (via Scheduled Tasks).|
-|`/browser`|Explicit slash command controlling browser debugging behaviors in Google Chrome.|
+| Slash Command    | Description                                                                                            |
+| :--------------- | :----------------------------------------------------------------------------------------------------- |
+| `/goal`          | Run until the specified task is completely finished, not asking for intermediate input from the user.  |
+| `/grill-me`      | Before starting to implement, ask questions back to align on the specific details of the plan.         |
+| `/schedule`      | Run an instruction as a one-time timer in the future or on a recurring schedule (via Scheduled Tasks). |
+| `/browser`       | Explicit slash command controlling browser debugging behaviors in Google Chrome.                       |
+| `/swarm`         | Brings up an agent swarm to do the task for you                                                        |
+| `/generative_ui` | Creates a visual and interactive web widget. Great when paired with using a scraper like firecrawl.    |
 
 
-- `/browser`: enables remote debugging with chrome and playwright
+#### `/browser` and other tools
+
+The `/browser` command lets you tell anti-gravity to bring up a browser on the local machine and let it control it to test your app. This is useful for Chrome extensions and testing any type of web app.
+
+
 
 ### Google plugin skills
 
