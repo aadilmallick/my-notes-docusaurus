@@ -39,11 +39,25 @@ Here are the basic steps I use for a general workflow
 | `/browser`       | Explicit slash command controlling browser debugging behaviors in Google Chrome.                       |
 | `/swarm`         | Brings up an agent swarm to do the task for you                                                        |
 | `/generative_ui` | Creates a visual and interactive web widget. Great when paired with using a scraper like firecrawl.    |
+| `/btw`           | Ask a side question                                                                                    |
 
 
 #### `/browser` and other tools
 
 The `/browser` command lets you tell anti-gravity to bring up a browser on the local machine and let it control it to test your app. This is useful for Chrome extensions and testing any type of web app.
+
+#### `/goal`
+
+Here is an example of how to pair `/goal` with multiple other tools like nano banana and subagents to create a full-fledged e-book or magazine.
+
+Here are the steps to use the  `/goal` command effectively:
+
+1. Specify a final deliverable that the AI should produce.
+2. Specify criteria for when to consider something done, quantifiable criteria. Then have sub-agents review that the current output is passing that criteria
+
+
+![](https://i.imgur.com/oTERk6S.jpeg)
+
 
 
 
