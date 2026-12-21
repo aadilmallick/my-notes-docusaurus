@@ -31,15 +31,19 @@ Here are the basic steps I use for a general workflow
 
 ### Slash commands
 
-| Slash Command    | Description                                                                                            |
-| :--------------- | :----------------------------------------------------------------------------------------------------- |
-| `/goal`          | Run until the specified task is completely finished, not asking for intermediate input from the user.  |
-| `/grill-me`      | Before starting to implement, ask questions back to align on the specific details of the plan.         |
-| `/schedule`      | Run an instruction as a one-time timer in the future or on a recurring schedule (via Scheduled Tasks). |
-| `/browser`       | Explicit slash command controlling browser debugging behaviors in Google Chrome.                       |
-| `/swarm`         | Brings up an agent swarm to do the task for you                                                        |
-| `/generative_ui` | Creates a visual and interactive web widget. Great when paired with using a scraper like firecrawl.    |
-| `/btw`           | Ask a side question                                                                                    |
+| Slash Command    | Description                                                                                               |
+| :--------------- | :-------------------------------------------------------------------------------------------------------- |
+| `/goal`          | Run until the specified task is completely finished, not asking for intermediate input from the user.     |
+| `/grill-me`      | Before starting to implement, ask questions back to align on the specific details of the plan.            |
+| `/schedule`      | Run an instruction as a one-time timer in the future or on a recurring schedule (via Scheduled Tasks).    |
+| `/browser`       | Explicit slash command controlling browser debugging behaviors in a chromium instance the agent controls. |
+| `/swarm`         | Brings up an agent swarm to do the task for you                                                           |
+| `/generative_ui` | Creates a visual and interactive web widget. Great when paired with using a scraper like firecrawl.       |
+| `/btw`           | Ask a side question                                                                                       |
+| `/plan`          | plans a spec before coding                                                                                |
+| `/learn`         | learns from your previous sessions and updates memory                                                     |
+| `/schedule`      | Sets a one-shot timer or recurring cron wake up inside the current conversation.                          |
+| `/automation`    | Creates a recurring background job managed in the Automations tab.                                        |
 
 
 #### `/browser` and other tools
