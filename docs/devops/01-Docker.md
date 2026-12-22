@@ -404,6 +404,161 @@ colima kubernetes stop dev
 # Reset Kubernetes cluster
 colima kubernetes reset
 ```
+
+#### Colima running AI models
+
+Kulima can run AI models within containers either using Docker or some other container runtime, and it can directly run any model hosted on Docker registry, Hugging Face. or Ollama.
+
+1. Install krunkit for GPU access from the model running in a container
+
+```bash
+brew tap slp/krun && brew install krunkit
+```
+
+2. Start the VM with the Colima krunkit type
+
+```bash
+colima start --vm-type krunkit
+```
+
+3. Download and run inference on an AI model, where the default is that it pulls from the docker registry:
+
+```bash
+# Start an interactive chat session
+colima model run gemma3
+
+# Or run a one-off prompt
+colima model run gemma3 "Explain quantum computing in simple terms"
+```
+
+
+Colima supports two model runner backends:
+
+- **Docker Model Runner** (default) - Uses Docker’s native AI model runner. Supports Docker AI Registry and HuggingFace.
+- **Ramalama** - Uses [Ramalama](https://ramalama.ai/) for model execution. Supports HuggingFace and Ollama registries.
+
+To switch between runners:
+
+```bash
+# Use docker runner (default)
+colima model run gemma3 --runner docker
+
+# Use ramalama runner
+colima model run gemma3 --runner ramalama
+```
+
+The runner can also be configured in the Colima config file:
+
+```embed
+title: "Configuration | Colima - Container runtimes on macOS and Linux"
+image: "https://colima.run/images/colima-logo-horizontal.svg"
+description: "Configure Colima for your needs"
+url: "https://colima.run/docs/configuration/"
+favicon: ""
+aspectRatio: "50"
+```
+
+
+You can even configure a Colema VM profile specifically for running AI workloads:
+
+```bash
+# Create an AI-specific profile
+colima start ai --vm-type krunkit --cpus 4 --memory 16 --disk 50
+
+# Setup and run models on the AI profile
+colima model setup -p ai
+colima model run gemma3 -p ai
+
+# Your main development profile remains unaffected
+colima start  # default profile with Docker
+```
+
+This allows you to:
+
+- Keep AI resources isolated from development containers
+- Quickly switch between AI and development workloads
+- Delete AI resources without affecting your development environment
+##### Docker registry models
+
+The [Docker AI Registry](https://hub.docker.com/u/ai) provides curated, optimized models for local inference. When no prefix is specified, Docker AI Registry is used by default.
+
+```bash
+# Run models from Docker AI Registry (default, no prefix needed)
+colima model run gemma3
+colima model run llama3.2
+colima model run qwen2.5
+colima model run phi4
+colima model run mistral
+```
+
+Browse available models at [hub.docker.com/u/ai](https://hub.docker.com/u/ai).
+
+##### Huggingface models
+
+[HuggingFace](https://huggingface.co/) hosts thousands of open-source models. The prefix syntax differs by runner:
+
+```bash
+# Docker Model Runner uses hf.co/ prefix
+colima model run hf.co/microsoft/Phi-3-mini-4k-instruct-gguf
+
+# Ramalama uses hf:// prefix
+colima model run hf://microsoft/Phi-3-mini-4k-instruct-gguf --runner ramalama
+```
+
+Browse models at [huggingface.co/models](https://huggingface.co/models).
+
+
+##### Ollama models
+
+_**NOTE:** **Ollama Registry** is only available with the **Ramalama** runner._
+
+[Ollama](https://ollama.com/) provides a curated collection of popular open-source models optimized for local inference. Use the `ollama://` prefix.
+
+```bash
+# Run Ollama models with ollama:// prefix (requires ramalama runner)
+colima model run ollama://gemma3 --runner ramalama
+colima model run ollama://llama3.2 --runner ramalama
+```
+
+Browse available models at [ollama.com/library](https://ollama.com/library).
+
+
+#### Serving models
+
+[Open WebUI](https://openwebui.com/) is a feature-rich, self-hosted web interface for AI models. You can use it with Colima by serving a model and pointing OpenWebUI to the served endpoint.
+
+First, serve a model:
+
+```bash
+colima model serve gemma3
+```
+
+Then run OpenWeb UI in Docker, specifying the Colima model server as the OpenAI API base URL:
+
+```bash
+docker run --rm -it -p 3000:8080 \
+  -e OPENAI_API_BASE_URL=http://host.docker.internal:8080 \
+  -v open-webui:/app/backend/data \
+  --name open-webui \
+  ghcr.io/open-webui/open-webui:main
+```
+
+OpenWebUI will be available at `http://localhost:3000`.
+
+**With web search enabled:**
+
+```bash
+docker run --rm -it -p 3000:8080 \
+  -e OPENAI_API_BASE_URL=http://host.docker.internal:8080 \
+  -e ENABLE_WEB_SEARCH=true \
+  -v open-webui:/app/backend/data \
+  --name open-webui \
+  ghcr.io/open-webui/open-webui:main
+```
+
+> **Note:** `host.docker.internal` allows the Docker container to access services running on the host machine (in this case, the Colima model server on port 8080).
+
+
 ## Docker Basics
 
 ### The absolute basics
