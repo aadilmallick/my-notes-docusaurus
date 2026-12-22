@@ -75,7 +75,31 @@ There are two file formats for downloading local model weights and then using th
 > If you have apple, use the MLX versions because they save a couple of gigabytes in terms of model size.
 
 
+#### Engine - llama.cpp
 
+llama.cpp is a command-line tool that provides an engine for running GGUF file formats.
+
+1. Install the cli:
+
+```sh
+curl -LsSf https://llama.app/install.sh | sh
+```
+
+2. Download and serve a model from hugging face over a localhost API:
+
+```bash
+llama serve -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL
+```
+
+Here is a list of the compatible apps with llama:
+
+- OpenWebUI: offers to run with llama.cpp
+- 
+### Apps
+
+#### LM studio basics
+
+#### OpenWebUI
 ## Lm studio
 
 #### CLI

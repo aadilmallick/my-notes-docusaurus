@@ -238,7 +238,13 @@ Here are the steps to install and use:
 brew install colima
 ```
 
-2. Docker-compatible:
+2. Install docker
+
+```bash
+brew install docker
+```
+
+3. Start
 
 ```bash
 colima start
