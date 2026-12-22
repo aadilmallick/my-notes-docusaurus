@@ -4,19 +4,41 @@ You can use local LLMs in a chat interface either with LMStudio desktop app or t
 
 You can download quantized models off of hugging face or in LM Studio itself.
 
-### Theory
+### Memory
 
+
+
+Hardware for running local LLMs on VRAM is measured in terms of its memory capacity and its memory bandwidth.
+
+- **memory capacity**: decides how big the model you can run is, and includes these components:
+	- **model size**: how many parameters the model has.
+	- **context length**: the token capacity for the context, where 32K tokens = 4GB.
+- **memory bandwidth**: memory bandwidth refers to how fast you can process a certain amount of memory per second, measured in GB/s. It decides token speed for a model.
+	- **input token speed**: how fast a model processes input tokens
+	- **output token speed**: how fast a model processes input tokens
+
+
+![](https://i.imgur.com/l2XFykR.jpeg)
+
+> [!NOTE]
+> Higher bandwidth memory means faster inference. Via faster input token speeds and faster output token speeds.
+
+To reduce the memory capacity requirements for loading a model, we use these techniques:
+
+- **quantization**: reduces model size via quantizing (rounding) parameters to a certain number of sigfigs.
 #### Quantization
 
 **quantization** is the idea of precision in model parameters, either letting each parameter have a floating point precision (more precise) or an integer precision (less precise). 
 
-Although it sounds like being more precise would lead to better results - which it does - it also adds up more space to download local models and requires more RAM. To use a model for inference, it has to get loaded into memory, and even the smallest LLM has over 1 billion parameters. Higher precision leads to higher RAM requirements:
-
-- A model with float32 quantization for parameters means each parameter is 32 bits, or 4 bytes, meaning a model with 2 billion parameters would need 8GB of RAM.
+Although it sounds like being more precise would lead to better results - which it does - it also adds up more space to download local models and requires more RAM. To use a model for inference, it has to get loaded into memory, and even the smallest LLM has over 1 billion parameters. 
 
 Thus quantization allows us to mathematically round the floating point precision parameters to integers, either int4 (4 bit) or int8 (8 bit) to cut down the RAM usage of a model:
 
 - A model quantized with int4 quantization for parameters means each parameter is 4 bits, or 0.5 bytes, meaning a model with 2 billion parameters would only need 1GB of RAM.
+- A model with float32 quantization for parameters means each parameter is 32 bits, or 4 bytes, meaning a model with 2 billion parameters would need 8GB of RAM.
+
+
+
 
 > [!TIP]
 > quantization allows us to achieve up to 1/2 or 1/4 cutting of RAM usage, while still having only a negligible difference in performance from the more precise unquantized models.
@@ -25,7 +47,34 @@ Thus quantization allows us to mathematically round the floating point precision
 
 **offloading** is the technique of loading a model's parameters between CPU, GPU, and RAM, in order to efficiently load a model in memory. 
 
-A main drawback of offloading is that model performance becomes worse, even if memoyr use is more efficient. 
+A main drawback of offloading is that model performance becomes worse, even if memory use is more efficient. 
+
+#### Context
+
+For local models, each token in context takes about 128 kilobytes of memory, so 32K token context adds 4GB in VRAM.
+
+
+### Inference layer
+
+The inference layer portion is what is able to actually run the model weights to run inference on the local model, and consists of these components:
+
+1. **file format**: GGUF and MLX file formats are wrappers around model weights that allow you to run inference on the weights.
+2. **engine**: a service like llama.cpp or MLX which runs the file formats to run inference on the file.
+3. **app**: an abstraction layer that calls the engine for you, although the engine can run inference directly.
+	- These include LM studio or ollama
+
+#### File format
+
+There are two file formats for downloading local model weights and then using them:
+
+- **GGUF**: used by llama.cpp and runs universally everywhere on every OS.
+- **MLX**: apple-silicon specific hardware that works with safetensor format from pytorch.
+
+> [!TIP]
+> If you have apple, use the MLX versions because they save a couple of gigabytes in terms of model size.
+
+
+
 ## Lm studio
 
 #### CLI
@@ -679,6 +728,8 @@ export class OllamaAPI {
 }
 
 ```
+
+
 
 ## Important local models
 ### OpenAI Whisper

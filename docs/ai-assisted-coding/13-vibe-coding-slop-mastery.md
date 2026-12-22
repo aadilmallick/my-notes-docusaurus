@@ -1901,6 +1901,33 @@ So here are the main techniques you have when it comes to achieving production g
 
 ![](https://i.imgur.com/sSOucmI.jpeg)
 
+## Slopping it up: agentic slop engislopping
+
+- **addy osmani skills**: follows the SDLC lifecycle: define, plan, build, verify, review, ship.
+- **matt pocock**: emphasis on planning and grilling before implementation, and then using adversarial agents on the implementation approach.
+- **pstack**: Embodies the philosophy, "the best spec is the code," so it foregoes planning on purpose and instead dedicates 80% of the tokens to verification and adversarial implementation.
+
+
+![](https://i.imgur.com/OeiHTQT.jpeg)
+
+
+### Addy Osmani the LARPer - skills
+
+```embed
+title: "agent-skills - production-grade engineering skills for AI coding agents"
+image: "https://skills.addy.ie/og.png"
+description: "Encode senior-engineer workflows, quality gates, and best practices across the full software lifecycle. 24 skills that work with Claude Code, Codex, Cursor and 70+ agents."
+url: "https://skills.addy.ie/"
+favicon: ""
+aspectRatio: "52.5"
+```
+
+### PStack
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/lUhXa8GiXns?si=Ub3OrDeRV76n1wyw" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/4wBVuj2an8E?si=FDIdzx9iWAqodgnV" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
 ## Software factories
 
 ### The base loop
@@ -1956,6 +1983,10 @@ here is the Pstack way of doing this:
 1. Run `/doctor prompt-audit` to see what's bloating your context and what you don't need.
 
 #### Permissions
+
+- **allow**: anything that is reversible, you can always allow the model to do, like file edits.
+- **ask**: network requests, file edits outside of the workspace, etc., anything that might potentially be damaging.
+- **deny**: deny any action that deletes something for good, so anything that is irreversible you would want to deny, like exposing a secret or deleting something irreversibly with a RM command.
 
 ```json
 {
