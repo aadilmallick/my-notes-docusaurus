@@ -33,3 +33,11 @@ node_modules/
 
 # other files
 kanban.md
+
+# Track only the canonical note-writing skill; keep tool symlinks/config local
+!docs/.agents/
+docs/.agents/*
+!docs/.agents/skills/
+docs/.agents/skills/*
+!docs/.agents/skills/note-writing/
+!docs/.agents/skills/note-writing/**

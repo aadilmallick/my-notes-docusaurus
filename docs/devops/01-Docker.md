@@ -223,6 +223,187 @@ docker ps
 ```
 
 `podman-docker` specifically is a library that provides a docker CLI that uses podman under the hood, so anything you can do with docker will just use podman instead.
+
+## Docker desktop substitutes
+
+### Colima
+
+Colima is an open-source version of docker desktop for mac.
+
+Here are the steps to install and use:
+
+1. Install with brew
+
+```bash
+brew install colima
+```
+
+2. Docker-compatible:
+
+```bash
+colima start
+docker run hello-world
+docker ps
+```
+
+
+#### Colima commands
+
+- `colima start`: starts colima as a background service.
+
+```bash
+# Basic start
+colima start
+
+# Custom resources
+colima start --cpus 4 --memory 8 --disk 100
+
+# With Kubernetes
+colima start --kubernetes
+
+# Using containerd runtime
+colima start --runtime containerd
+
+# Using Incus runtime
+colima start --runtime incus
+
+# VZ framework on macOS 13+ with virtiofs mounts
+colima start --vm-type vz --mount-type virtiofs
+
+# Enable Rosetta for x86_64 emulation on Apple Silicon
+colima start --vm-type vz --vz-rosetta
+
+# Mount directories (read-only and writable)
+colima start --mount ~/projects:w --mount ~/data
+
+# Custom DNS servers
+colima start --dns 8.8.8.8 --dns 8.8.4.4
+
+# With SSH agent forwarding
+colima start --ssh-agent
+
+# Edit configuration before starting
+colima start --edit
+
+# Named profile with custom resources
+colima start dev --cpus 4 --memory 8
+
+# Enable network address (macOS)
+colima start --network-address
+
+# Disable volume mounts
+colima start --mount=none
+
+# Disable port forwarding
+colima start --port-forwarder=none
+```
+
+- `colima stop`: stops the colima VM
+
+```bash
+colima stop [profile] [flags]
+
+
+# Stop default profile
+colima stop
+
+# Stop specific profile
+colima stop dev
+
+```
+
+- `colima restart`: restarts the colima VM
+
+```bash
+colima restart [profile] [flags]
+
+
+# Restart default profile
+colima restart
+
+# Restart specific profile
+colima restart dev
+```
+
+- `colima status`: shows the status of the Colima VM
+
+```
+colima status [profile] [flags]
+```
+
+- `colima list`: lists all the colima profiles
+
+```bash
+colima list --json
+```
+
+- `colima delete`: deletes the colima VM instance. By default, `colima delete` removes the VM but preserves container data (images, volumes). Use `--data` for a complete teardown. Data is only restored when the profile is restarted with the same runtime.
+
+```bash
+colima delete [profile] [flags]
+```
+
+| Flag      | Description                                               |
+| --------- | --------------------------------------------------------- |
+| `--data`  | Delete instance and all associated data (images, volumes) |
+| `--force` | Force delete without confirmation                         |
+
+#### Colima SSH commands
+
+This is how you SSH into the colima vm:
+
+```bash
+colima ssh [profile] [flags] [-- command]
+```
+
+```bash
+# Interactive SSH session
+colima ssh
+
+# Run a command
+colima ssh -- ls -la
+
+# Run command in specific profile
+colima ssh dev -- docker ps
+```
+
+The `colima ssh-config` command shows SSH configuration for the Colima VM:
+
+```bash
+colima ssh-config [profile] [flags]
+```
+
+
+#### Colima kubernetes commands
+
+Manage Kubernetes in a running Colima instance.
+
+
+```bash
+colima kubernetes start [profile]
+```
+
+
+```bash
+colima kubernetes stop [profile]
+```
+
+
+```bash
+colima kubernetes reset [profile]
+```
+
+
+```bash
+# Start Kubernetes on default profile
+colima kubernetes start
+
+# Stop Kubernetes on specific profile
+colima kubernetes stop dev
+
+# Reset Kubernetes cluster
+colima kubernetes reset
+```
 ## Docker Basics
 
 ### The absolute basics
