@@ -1901,9 +1901,49 @@ So here are the main techniques you have when it comes to achieving production g
 
 ![](https://i.imgur.com/sSOucmI.jpeg)
 
-In summary:
+## Software factories
 
-![](https://media.licdn.com/dms/image/v2/D560DAQGG3ggm9Zy43w/learning-article-inline-scale_1000_2000/B56Z_4DvYnHMAM-/0/1786573158287?e=1791064800&v=beta&t=cUWpjJ6q4a5s2jj0wC9tQZo5E-2_DQDnjcabfVpOE2U)
+### The base loop
+
+Before automating with software factories, You need to make sure that the base loop is not slopped because if you just automate slop then all you'll get is more slop. 
+
+Here are the main principles of what to follow for the base loop:
+
+
+*   **Reach for determinism:** Use lint rules, strong types, and automated checks so agents get immediate feedback without relying on memory files
+*   **Block almost all code comments:** Ban most comments to stop agents from using them as shortcuts or excuses, only allowing comments that link to an external URL like an upstream bug.
+*   **Be cautious with markdown rules and skills:** Treat markdown instructions as limited and prone to drift or overfitting, backing them up with evals.
+*   **Put context in file names and folders:** Lift constraints into file paths and extensions so both agents and lint rules can enforce boundaries like thread or hot-path separation.
+*   **Add formal verification later:** Use tools like TLA+ or Lean once system requirements stabilize rather than locking in rigid specs too early.
+
+
+So instead, you should follow this five-step architecture framework in order to design a good baseline for being able to loop:
+
+1. **codebase**: creating specs for good API design and architecture beforehand.
+2. **static analysis**: evolving the code quality with linting, types, tests, and CI.
+3. **verification**: runtime verification by testing with computer use or a browser.
+4. **prose**: context engineering with rules, skills, and AGENTS.md
+
+
+![](https://i.imgur.com/iw21jfM.jpeg)
+
+Then once you master this base portion, you can create a software factory by just adding it in a system with an inner loop and outer loop like so:
+
+- **inner loop**: a task queue where you create an issue for a feature to create, then the AI enters it into the loop, creates the PR, and auto-merges it.
+- **outer loop**: slack issues, feedback, alerts, and bug reports are fed into a decision model, and that decision model decides if to enter it as an issue on the repo and thus put it into the loop.
+
+![](https://i.imgur.com/EcrbJTQ.jpeg)
+
+But for mastering the base loop, we can go in depth into each of these:
+
+#### Step 4: prose
+
+To improve the prose (skills, `AGENTS.md`, etc.) requires iteration of noticing what the agent did wrong and then correcting the agent and cementing that fix in its memory or rules.
+
+here is the Pstack way of doing this:
+
+1. **implement the pstack `correct` skill**: This skill finds the mistakes agents keep repeating and then changes the repo to prevent this from happening
+2. **implement the pstack `principle-build-the-lever` skill**: tries to add a deterministic gate in order to make those mistakes impossible or at the very least surfaced
 
 ## Vibe coding workflows with different harnesses
 
@@ -2470,21 +2510,8 @@ Rules:
 - Tests must cover: create, read, update, delete, not-found cases
 ```
 
-## Slopping it up: community skills and workflows
-
-### Addy Osmani the LARPer - skills
-
-```embed
-title: "agent-skills - production-grade engineering skills for AI coding agents"
-image: "https://skills.addy.ie/og.png"
-description: "Encode senior-engineer workflows, quality gates, and best practices across the full software lifecycle. 24 skills that work with Claude Code, Codex, Cursor and 70+ agents."
-url: "https://skills.addy.ie/"
-favicon: ""
-aspectRatio: "52.5"
-```
 
 ## Lovable
-
 ### Frontend with Lovable
 
 #### System prompt
@@ -3121,3 +3148,4 @@ Here is what you should specify when telling Lovable to add AI:
 - **use tanstack AI libraries**: tanstack AI UI components are great for wiring up AI to the backend.
 
 ## Replit
+
