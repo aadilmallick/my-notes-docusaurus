@@ -1951,6 +1951,10 @@ here is the Pstack way of doing this:
 
 ### Claude
 
+#### Setup and context engineering
+
+1. Run `/doctor prompt-audit` to see what's bloating your context and what you don't need.
+
 #### Permissions
 
 ```json
