@@ -38,7 +38,8 @@ Thus quantization allows us to mathematically round the floating point precision
 - A model with float32 quantization for parameters means each parameter is 32 bits, or 4 bytes, meaning a model with 2 billion parameters would need 8GB of RAM.
 
 
-
+> [!NOTE]
+> A good rule of thumb is that a 4-bit quantization means that every billion parameters leads to around 1/2 GB of memory usage.
 
 > [!TIP]
 > quantization allows us to achieve up to 1/2 or 1/4 cutting of RAM usage, while still having only a negligible difference in performance from the more precise unquantized models.
