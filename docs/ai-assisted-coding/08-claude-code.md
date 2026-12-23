@@ -3911,6 +3911,15 @@ Here are three options:
 Which approach would you like me to implement?
 ```
 
+### Cloud sessions
+
+Ideally, you want the whole thing to run somewhere where none of that is there in the first place. That's a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web), which lets you run Claude on its own machine with a fresh copy of your repo. It also keeps running when you close your laptop, which is definitely something you want with these sessions running for hours.
+
+Here is how it works:
+
+1. You initiate a cloud session on a repo.
+2. Claude pulls down that repo onto its VM (no tokens or secrets pulled down)
+3. It works on it asynchronously, then put up a PR.
 ## Power user tricks
 
 ### Planning phase
@@ -3994,7 +4003,7 @@ Here is an example of how to use this to reverse-engineer ads:
 2. Give the video to Gemini and ask it to reverse engineer the process of how those ads are created. 
 3. Ask Claude to create a skill from the reverse‑engineered process that Gemini gave you, and then create a code pipeline to use the Gemini API to generate images and videos, etc., with Claude dictating the plan in code. 
 
-## Principles
+## Modern claude techniques
 
 ### Avoid hype and frameworks
 
@@ -4005,3 +4014,98 @@ There is always a tax to adopting a Claude Code framework around memory and cont
 
 
 ![](https://i.imgur.com/8NBD0I8.jpeg)
+
+### Ease up on the context
+
+| What to remove                                       | Why                                                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Descriptions of your code, like the folder structure | Claude reads the code anyway, and your description gets out of date                                        |
+| "Think hard" or "be thorough"                        | You set that with the [effort level](https://code.claude.com/docs/en/model-config#adjust-effort-level) now |
+| IMPORTANT and MUST in all caps                       | Claude applies those too widely. Keep the rule, just write it as a normal sentence                         |
+| Step-by-step instructions                            | Claude can pick the steps if it knows the goal. A real procedure, like a release, fits better in a skill   |
+| Fixes for a mistake from months ago                  | That was probably a different model, so see if it even comes back                                          |
+| Anything a tool can check, like formatting           | With a linter or a hook it happens every time, so set that up first                                        |
+Your CLAUDE.md file should really only include the things that Claude cannot see from your code, like a service that is still using the legacy source somewhere but it's not referenced directly in the code, or the exact command to run your tests. 
+
+But everything else, like what stack you're using or where to look, can be removed.
+
+To audit what can be improved upon, follow these steps:
+
+1. You can start by running `/doctor prompt-audit` and going through the edits it proposes. It's worth doing this again whenever you move to a new model, since that's [when your instructions get outdated](https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/).
+2. For the rules you do keep, it helps to tell Claude _why_. Something like "use the auth helper in API routes, because it refreshes expired tokens" also tells it where it doesn't need that helper.
+3. A never or always in your CLAUDE.md **is still up to the model**. So if it really can't be broken, it should be a deny rule, a hook or a CI check. We'll get to all three, but you can already let Claude sort them.
+
+Here is a prompt for this:
+
+```
+I want to enforce my hard rules. Go through my CLAUDE.md files, rules, skills and subagents, and list every hard rule, like the lines that say never, always, must or don't.
+For each one, tell me if it could be a deny rule, a hook or a CI check, or if it needs judgment and should stay. If it only counts for one skill or subagent, say so, because a deny rule counts all the time. Keep one plain sentence in CLAUDE.md too, because auto mode and Project threads read it. Just give me the list for now.
+```
+
+### Permissions
+
+Here are the permissions you should set for auto mode:
+
+```json
+{
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Source control: the acme org on GitHub and every repo under it"
+    ],
+    "allow": [
+      "$defaults",
+      "Deploying acme/web to staging is fine, it resets nightly"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Deploying acme/web to production needs an explicit request"
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Never send our code to third-party review services"
+    ]
+  }
+}
+```
+
+You want to add this to `~/.claude/settings.json`, so it counts for every project on your machine. Make sure you keep `"$defaults"` in there if you want to keep Anthropic's default rules, because otherwise your list replaces them.
+
+**Try it:** You don't have to write this from scratch, `/auto-mode-setup` writes a first version for you. After that, `claude auto-mode critique` tells you which rules are ambiguous or redundant. Here's [everything you can configure](https://code.claude.com/docs/en/auto-mode-config).
+
+**What to change**
+
+1. You can see all your allow rules with `/permissions`, so have a look in the repos you use and remove the ones you don't need anymore.
+2. Then run `/auto-mode-setup`. These rules count for all your repos, so make sure you read the draft before you accept it.
+3. If it still blocks something that should be fine, you can find it under **Recently blocked** in `/permissions` in your terminal, and let Claude retry it from there.
+4. Auto mode can also push to your default branch. If you'd rather stay in control of that, you can add `Bash(git push *)` to `permissions.ask` in your own file. Just don't add it to the repo, because then your cloud sessions would sit there waiting for you.
+
+**SET DENY RULES FOR WHAT YOU CAN'T UNDO**
+
+<video src="https://i.imgur.com/DfKcsy8.mp4" autoplay muted loop></video>
+
+Now that models have gotten so good, not _everything_ needs a rule. Now it essentially comes down to one question: **if Claude gets this wrong once, can you take it back?** The answer depends on your project, but here are two examples:
+
+- If it writes the wrong code, you can still revert that, so you can leave that to the model.
+- But if it throws away your uncommitted changes, or reads a key that's now in your transcript, you can't, so that should still be a rule.
+
+These rules go in `.claude/settings.json` at the root of your repo, so everyone on your team gets them:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Read(/.env)",
+      "Read(/.env.local)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git stash drop *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)"
+    ]
+  }
+}
+```
+
