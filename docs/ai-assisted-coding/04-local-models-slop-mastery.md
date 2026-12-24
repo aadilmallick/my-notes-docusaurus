@@ -496,7 +496,7 @@ const result = await model.respond("What is the meaning of life?");
 console.info(result.content);
 ```
 
-## OLlama
+## Ollama
 
 OLLama is a CLI tool for installing and running local models. Here is an example that automatically installs and runs llama 3.2
 
@@ -508,7 +508,8 @@ In fact, here's a list of all CLI commands you can run:
 
 ![](https://i.imgur.com/acwfO9j.jpeg)
 
-#### rUnning models
+### Basics
+#### Running models
 
 When chatting with ollama models, you have access to these slash commands:
 
@@ -635,22 +636,17 @@ ollama run <new-model-name>
 
 To view the Modelfile of a given model, use the `ollama show --modelfile` command.
 
-#### Ollama server
+### Ollama server
 
 Run `ollama serve` to start the server, but ollama runs on `localhost:11434` automatically when you start it.
 
-#### Ollama API
+### Ollama API
 
-**API fetching**
 
-**open ai compatible**
+#### **open ai compatible**
 
 You can use the openAI compatibility API through setting the `baseUrl` property to `localhost:11434/v1` endpoint.
 
-```
-```
-
-**vercel ai**
 
 Through the openAI compatibility endpoint, you can use ollama models on vercel AI.
 
@@ -672,9 +668,9 @@ import { createOpenAICompatible } from "npm:@ai-sdk/openai-compatible";
   },
 ```
 
-**python sdk**
 
-**js sdk**
+
+#### **js sdk**
 
 The JS sdk is super easy to use through the `ollama` package:
 
@@ -927,6 +923,36 @@ export class OllamaAPI {
 
 ```
 
+### Ollama with harnesses
+
+- **claude code**: you can launch ollama with claude code using this command:
+
+```bash
+ollama launch claude
+```
+
+- **hermes**: You can launch ollama with hermes
+
+```bash
+ollama launch hermes
+```
+
+
+## OMLX
+
+### OMLX with Harnesses
+
+- **claude code**: you can launch OMLX with claude code using this command:
+
+```bash
+omlx launch claude
+```
+
+- **hermes**: You can launch OMLX with hermes
+
+```bash
+omlx launch hermes
+```
 
 
 ## Important local models

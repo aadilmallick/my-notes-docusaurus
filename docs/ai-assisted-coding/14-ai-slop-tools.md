@@ -32,7 +32,22 @@ Brave search has 1000 searches free a month, and uses an MCP server with an API 
 
 ### searxng
 
-Searxng is a free and open source solution
+Searxng is a free and open source solution with an MCP that runs locally:
+
+```json
+{
+  "mcpServers": {
+    "searxng": {
+      "command": "npx",
+      "args": ["-y", "mcp-searxng"],
+      "env": {
+        "SEARXNG_URL": "http://localhost:8080"
+      }
+    }
+  }
+}
+
+```
 
 ### Firecrawl
 
