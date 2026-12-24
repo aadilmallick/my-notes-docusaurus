@@ -129,6 +129,16 @@ Quantizing the KV cache in LM Studio to lower bit widths like **Q8** or **Q4** s
     
 - **Bandwidth-bound vs. Compute-bound:** Single-user token decoding is usually **memory-bandwidth-bound** (waiting to read weights), while large prefills/batches are more **compute-bound**.
 
+### MoE models
+
+mixture of expert models are like the deep seek family of models where only a small number and percentage of parameters are active at any given point, which makes it more memory efficient, and it chooses which parameters to activate by assigning the "expert" parameter connections to be activated.
+
+So let's dissect the below model:
+
+- **how to tell if a model is a MoE model**: If a model has something like A3B after it, that means that it has active only 3 billion parameters for the expert.
+- **GPU offload vs CPU offload**: For a mixture of experts model, you want to max out the GPU offload and also offload maybe 30/40 of the less important mixture of expert layers into the CPU to keep the model as fast as possible.
+
+![](https://i.imgur.com/d4qOXdv.jpeg)
 
 
 ### Inference layer

@@ -661,3 +661,54 @@ Opencode comes with a bunch of free models on its Zen account and allows you to 
 - **Zen**: OpenCode's own model provider layer, which offers free models like DeepSeek V4 or BigPickle that are completely free.
 - **other providers**: Via OAuth or bringing your own API key, you can use other providers with open code like OpenAI or Claude.
 
+## PI
+
+Pi is a very minimal coding agent. It doesn't even come with web search and stuff like that. 
+
+You can configure models, but everything else you have to tell Pi to build the harness itself, which makes it work very well with things like local models because it's not bloated at all.
+
+### Chat
+
+#### Model 
+
+- **thinking effort**: You can switch the thinking effort of the model via `shift + tab` shortcut
+
+
+#### Running bash commands
+
+- `!`: to run a bash command and let the agent see stdout of the command
+- `!!`: to run a bash command without piping stdout to the agent
+
+#### Queuing messages
+
+You can queue up a message to prompt the model with `alt + up` keyboard shortcut.
+
+### Context
+
+You have an `AGENTS.md` which is read by PI.
+
+You also have these slash commands: 
+
+- `/session`: Shows information about the session like metadata and tokens
+- `/compact`: compacts the session context
+
+### Prompts
+
+Prompts are the PI equivalent of custom slash commands in claude code:
+
+1. Create a markdown file in the `.pi/prompts` folder in your cwd:
+
+```md title=".pi/prompts/test.md
+---
+description: 'the /test command will run tests'
+---
+
+Run verification tests with your agentic browser.
+```
+
+2. Reload the session with `/reload` command so PI picks up any new skills, prompts, or MCP servers.
+3. Now invoke the new custom slash command:
+
+```
+/test
+```
