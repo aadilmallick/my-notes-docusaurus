@@ -137,6 +137,18 @@ Here is a list of the compatible apps with llama:
 #### OpenWebUI
 ## Lm studio
 
+### Chat UI
+
+In the chat UI, you can do the following:
+
+#### MCP
+
+In the chat UI, you can change the MCP settings for all models using an `mcp.json` file:
+
+
+![](https://i.imgur.com/QpxKUa5.jpeg)
+
+
 #### CLI
 
 - `lms ls`: lists all downloaded models
