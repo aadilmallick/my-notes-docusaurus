@@ -274,6 +274,23 @@ In the chat UI, you can change the MCP settings for all models using an `mcp.jso
 
 ![](https://i.imgur.com/y2UzKqa.jpeg)
 
+### Model performance
+
+here are the steps to get the most out of your models:
+
+1. Unload models if idle after a certain period of time and make sure context length is reasonable (64-128K) tokens
+
+
+![](https://i.imgur.com/kDPt5yK.jpeg)
+2.  Enable KV cache quantization and turn on flash attention. Quantize to 4 bits, which lets you add a lot more context.
+
+
+![](https://i.imgur.com/vA68obQ.jpeg)
+
+3. Enable speculative coding with MTP mode. This allows the model to guess the next tokens ahead of time, which increases tokens per second.
+
+
+![](https://i.imgur.com/1vOFqwO.jpeg)
 
 ### CLI
 
@@ -951,10 +968,13 @@ OMLX is a mac app version of LM studio that has a dashboard and server running o
 
 ![](https://i.imgur.com/JT8gNlQ.jpeg)
 
-2. Set the memory guard to **balanced** and cap the SSD caching of keys and values to 0%:
+2. Set the memory guard to **balanced** and cap the SSD caching of keys and values to a fixed size:
 
 
 ![](https://i.imgur.com/otLmyjF.jpeg)
+
+
+![](https://i.imgur.com/bQVECrK.jpeg)
 
 
 ### OMLX with Harnesses
