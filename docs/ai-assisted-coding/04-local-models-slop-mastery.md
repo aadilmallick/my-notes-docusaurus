@@ -940,6 +940,23 @@ ollama launch hermes
 
 ## OMLX
 
+OMLX is a mac app version of LM studio that has a dashboard and server running on port 8000 locally on your machine.
+
+### Configuration
+
+1. Set the model directory to the LM studio model directory so you can share models with LM studio instead of downloading them twice:
+
+
+![](https://i.imgur.com/gKdjqnx.jpeg)
+
+![](https://i.imgur.com/JT8gNlQ.jpeg)
+
+2. Set the memory guard to **balanced** and cap the SSD caching of keys and values to 0%:
+
+
+![](https://i.imgur.com/otLmyjF.jpeg)
+
+
 ### OMLX with Harnesses
 
 - **claude code**: you can launch OMLX with claude code using this command:
