@@ -64,18 +64,62 @@ Here's the terminology related to quantization:
 
 **offloading** is the technique of loading a model's parameters between CPU, GPU, and RAM, in order to efficiently load a model in memory. 
 
-A main drawback of offloading is that model performance becomes worse, even if memory use is more efficient. 
+- **full GPU offloading**: loading a model completely in unified memory or VRAM
+	- **Pros:** Delivers the fastest token generation and smoothest responses because dense model computations stay inside high-bandwidth GPU/unified memory without waiting on slower transfers ([15:43](https://www.youtube.com/watch?t=943s)-[16:04](https://www.youtube.com/watch?t=964s)).
+	- **Cons:** Strictly capped by your available VRAM or unified memory pool, meaning models that exceed that limit plus context overhead cannot run this way ([14:45](https://www.youtube.com/watch?t=885s)-[15:06](https://www.youtube.com/watch?t=906s), [16:07](https://www.youtube.com/watch?t=967s)-[16:15](https://www.youtube.com/watch?t=975s)).
+- **partial GPU offloading**: loading a model between unified memory, VRAM, and CPU RAM memory in SSD, but a drawback of partial offloading is that model performance becomes worse, even if memory use is more efficient. 
+	- **Pros:** Lets you run larger models than your GPU memory alone could hold by spilling excess capacity into system RAM or storage (such as splitting between memory and an SSD) ([16:07](https://www.youtube.com/watch?t=967s)-[16:17](https://www.youtube.com/watch?t=977s)).
+	- **Cons:** Noticeably slows down inference speed because data must move across slower memory buses or storage paths ([16:07](https://www.youtube.com/watch?t=967s)-[16:21](https://www.youtube.com/watch?t=981s)).
+
+> [!NOTE]
+> **Full GPU offloading** keeps the entire model and its active context in fast GPU memory (or Mac unified memory) for maximum generation speed, while **partial offloading** splits the workload across fast GPU memory and slower system memory or storage (such as CPU RAM or an SSD) so larger models can run
+
+#### Model size
+
+General rule of thumb is that models below 10B parameters tend to be dumb and fail at tool use and coding.
+
+![](https://i.imgur.com/5PpokH8.jpeg)
 
 
 #### Context
 
 For local models, each token in context takes about 128 kilobytes of memory, so 32K token context adds 4GB in VRAM.
 
-#### performance
+A general rule is that the max context window size of a model has as much memory as about 50% of the model's memory just based on model size.
+
+
+![](https://i.imgur.com/a9MnACp.jpeg)
+
+
+
+### performance
+
+#### KV cache
 
 - **KV Cache:** Stored key/value attention tensors for past tokens. It grows with context length and batch size, often becoming the surprise memory bottleneck on long prompts.
-
 - **GQA (Grouped-Query Attention):** Shares fewer key/value heads across query heads to shrink KV-cache size.
+
+Just as models can and their weights can be quantized, so too can the KV cache be quantized, which leads to different ways to optimize it. The KV cache has these levels of precision:
+
+- **Higher precision (16-bit / F16):** Keeps weights or KV cache closer to their original fidelity and largest memory footprint, preserving maximum accuracy
+- **Mid-to-high quantization (6-bit / Q6 and Q8):** Uses more bits than 4-bit to retain stronger accuracy for coding or long context while still reducing size compared to unquantized formats
+- **4-bit / Q4 (default sweet spot):** Compresses models significantly—such as shrinking a 12.6 GB model down to around 4.5 GB in the video's example—as a practical default when memory is limited, though lower precision can cause occasional coding mistakes or hazier recall over long chats
+
+By default, the **KV cache** stores attention states for your conversation history in higher precision (**F16**), which takes up significant memory as context grows
+
+Quantizing the KV cache in LM Studio to lower bit widths like **Q8** or **Q4** shrinks each token's memory footprint so you can fit a much larger context window within the same memory budget
+
+> [!NOTE]
+> How KV cache affects context memory
+> ***
+> Context length adds extra memory on top of the model's base weights to store your conversation history, tool calls, and retrieved text in the **KV cache**.
+> 
+> 
+> Lowering KV cache precision (such as from **F16** to **Q8** or **Q4**) shrinks memory needed for context so you can fit a larger context window within tight memory limits, though going too low can slightly reduce recall accuracy over long chats
+
+> [!WARNING]
+> **Trade-off with accuracy:** Pushing KV cache quantization lower than **Q4** is generally discouraged because memory recall accuracy over long conversations can degrade
+
 
 - **Sliding Window vs. Global/Full Attention:** Local layers attend only to a recent window (e.g., 2,048 tokens) to save memory; global layers attend across the full sequence.
     
@@ -84,8 +128,7 @@ For local models, each token in context takes about 128 kilobytes of memory, so 
 - **Speculative Decoding / Drafter (e.g., DFlash-2):** A smaller draft model proposes multiple tokens ahead, and the main model verifies them in parallel to boost throughput.
     
 - **Bandwidth-bound vs. Compute-bound:** Single-user token decoding is usually **memory-bandwidth-bound** (waiting to read weights), while large prefills/batches are more **compute-bound**.
-    
-- **Tokens / sec (tok/s):** Generation throughput.
+
 
 
 ### Inference layer
