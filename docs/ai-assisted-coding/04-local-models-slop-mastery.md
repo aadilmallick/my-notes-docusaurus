@@ -42,12 +42,36 @@ To reduce the memory capacity requirements for loading a model, we use these tec
 > [!NOTE]
 >  **Quantization (QAT / PTQ):** Compressing weights from 16-bit down to 8-bit, 4-bit, 3-bit, or 2-bit to cut memory size and often speed up memory-bound decoding. 
 
-Although it sounds like being more precise would lead to better results - which it does - it also adds up more space to download local models and requires more RAM. To use a model for inference, it has to get loaded into memory, and even the smallest LLM has over 1 billion parameters. 
+Although it sounds like being more precise would lead to better results - which it does - it also adds up more space to download local models and requires more RAM.
 
-Thus quantization allows us to mathematically round the floating point precision parameters to integers, either int4 (4 bit) or int8 (8 bit) to cut down the RAM usage of a model:
+Therefore we use quantization to round floating point numbers down to a certain number of decimal points, which maintains model performance somewhat with a tiny loss in accuracy, but granting huge memory savings:
 
-- A model quantized with int4 quantization for parameters means each parameter is 4 bits, or 0.5 bytes, meaning a model with 2 billion parameters would only need 1GB of RAM.
-- A model with float32 quantization for parameters means each parameter is 32 bits, or 4 bytes, meaning a model with 2 billion parameters would need 8GB of RAM.
+
+![](https://i.imgur.com/2kXgEW3.jpeg)
+
+
+Here are the different quantization levels:
+
+- **BF16 / FP16:** original 16-bit floating-point formats used as high-precision baselines or for fine-tuning.
+- **Q8**: quantized to 8 bits
+- **Q6**: quantized to 8 bits
+- **Q4**: sweet spot, quantized to 4 bits.
+
+![](https://i.imgur.com/ykyIGIg.jpeg)
+
+Then you have different techniques for executing the quantization, which goes by these abbreviations:
+
+- `K`: uses K quant as the quantization algorithm, which determines how many parameters to keep exact and how many to round to integers, with different size levels abbreviated as `_K_S`, `_K_M`, `_K_L`,  and `_K_XL` respectively.
+
+
+![](https://i.imgur.com/NxLUQjf.jpeg)
+
+- `oQ`: quantization for MLX file formats.
+- `UD`: unsloth-proprietary quantization technique for GGUF files.
+
+> [!NOTE]
+> - A model quantized with int4 quantization for parameters means each parameter is 4 bits, or 0.5 bytes, meaning a model with 2 billion parameters would only need 1GB of RAM.
+> - A model with float32 quantization for parameters means each parameter is 32 bits, or 4 bytes, meaning a model with 2 billion parameters would need 8GB of RAM.
 
 
 > [!NOTE]
@@ -56,10 +80,9 @@ Thus quantization allows us to mathematically round the floating point precision
 > [!TIP]
 > quantization allows us to achieve up to 1/2 or 1/4 cutting of RAM usage, while still having only a negligible difference in performance from the more precise unquantized models.
 
-Here's the terminology related to quantization:
 
-- **BF16 / FP16:** 16-bit floating-point formats used as high-precision baselines or for fine-tuning.
-- **QAT** (Quantization-Aware Training) trains with quantization in mind; **UD-** (Unsloth Dynamic) quants selectively keep sensitive layers higher precision.
+- **QAT** (Quantization-Aware Training) trains with quantization in mind
+- **UD** (Unsloth Dynamic) quants selectively keep sensitive layers higher precision.
 #### Offloading
 
 **offloading** is the technique of loading a model's parameters between CPU, GPU, and RAM, in order to efficiently load a model in memory. 
@@ -152,17 +175,47 @@ The inference layer portion is what is able to actually run the model weights to
 
 #### File formats
 
-There are two file formats for downloading local model weights and then using them:
+The base pytorch weights are stored in a `model.safetensor` file, and then for running inference we create two different file formats specialized for that:
 
-- **GGUF**: used by llama.cpp and runs universally everywhere on every OS.
-- **MLX**: apple-silicon specific hardware that works with safetensor format from pytorch.
+- **GGUF**: a universal file format that can only be run on GGUF engines like llama.cpp 
+- **MLX**: apple-silicon specific file format that can only be run via the MLX engine on Mac.
 
-> [!TIP]
-> If you have apple, use the MLX versions because they save a couple of gigabytes in terms of model size.
+Each file format can only be run by the engine type that supports it:
+
+
+![](https://i.imgur.com/WatydKe.jpeg)
+
+
+These file formats are then uploaded to huggingface with many different variants, where different engines and apps can run the file formats.
+
+here's an example of such a model weights file:
+
+![](https://i.imgur.com/zMassUm.jpeg)
+
+
+##### GGUF
+
+GGUF runs on all OSs because it has an OS-agnostic way to split model layer computation in memory across the graphics card (VRAM) and normal memory (RAM):
+
+- **full GPU offload**: model can fit entirely onto VRAM, so it's fast.
+- **partial GPU offload**: The model was too large to fit entirely onto the GPU's VRAM, so instead it spills over into some of the normal system RAM, which causes the model to be slower and have slower tokens per second
+
+> [!NOTE]
+> Think of GGUF as the safe default for all OSs.
 
 You also have these additional files:
 
 - **mmproj:** Multimodal projector file paired with a GGUF LLM so runtimes can feed vision/image/video embeddings into the language model.
+##### MLX
+
+MLX is built to run as fast as possible on apple silicon, and is much faster than GGUF on macs.
+
+> [!TIP]
+> If you have apple, use the MLX versions because they save a couple of gigabytes in terms of model size.
+
+##### NVFP4
+
+These are NVIDIA proprietary file formats meant to run faster on NVIDIA GPUs.
 #### Engine - llama.cpp
 
 llama.cpp is a command-line tool that provides an engine for running GGUF file formats.
