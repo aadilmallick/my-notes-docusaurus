@@ -1,12 +1,21 @@
 ## Local LLMs basics
 
-You can use local LLMs in a chat interface either with LMStudio desktop app or the Ollama CLI. 
+### How local models work
 
-You can download quantized models off of hugging face or in LM Studio itself.
+- **Load weights:** A runtime reads compressed parameters (and optional multimodal projectors) from disk into VRAM or unified RAM.
+    
+- **Prefill (prompt ingestion):** Your text, images, or video frames are tokenized and passed through the model in parallel to build the **KV cache** (caching $K$ and $V$ matrix calculations on a token to save computation)
+    
+- **Decode (token generation):** The model predicts one token at a time autoregressively, reusing cached keys/values so it doesn't recompute prior history from scratch.
+    
+- **Sampling & reasoning:** Logits are filtered using settings like `temperature`, `top_p`, `top_k`, and (for thinking models) a reasoning budget before streaming text back.
 
 ### Memory
 
 
+
+> [!NOTE]
+> **VRAM vs. System RAM vs. Unified Memory:** Discrete GPUs have fast **VRAM**; CPUs use **RAM**; Apple Silicon shares **unified memory** between CPU and GPU. Offloading layers to RAM/SSD slows generation.
 
 Hardware for running local LLMs on VRAM is measured in terms of its memory capacity and its memory bandwidth.
 
@@ -30,6 +39,9 @@ To reduce the memory capacity requirements for loading a model, we use these tec
 
 **quantization** is the idea of precision in model parameters, either letting each parameter have a floating point precision (more precise) or an integer precision (less precise). 
 
+> [!NOTE]
+>  **Quantization (QAT / PTQ):** Compressing weights from 16-bit down to 8-bit, 4-bit, 3-bit, or 2-bit to cut memory size and often speed up memory-bound decoding. 
+
 Although it sounds like being more precise would lead to better results - which it does - it also adds up more space to download local models and requires more RAM. To use a model for inference, it has to get loaded into memory, and even the smallest LLM has over 1 billion parameters. 
 
 Thus quantization allows us to mathematically round the floating point precision parameters to integers, either int4 (4 bit) or int8 (8 bit) to cut down the RAM usage of a model:
@@ -44,15 +56,36 @@ Thus quantization allows us to mathematically round the floating point precision
 > [!TIP]
 > quantization allows us to achieve up to 1/2 or 1/4 cutting of RAM usage, while still having only a negligible difference in performance from the more precise unquantized models.
 
+Here's the terminology related to quantization:
+
+- **BF16 / FP16:** 16-bit floating-point formats used as high-precision baselines or for fine-tuning.
+- **QAT** (Quantization-Aware Training) trains with quantization in mind; **UD-** (Unsloth Dynamic) quants selectively keep sensitive layers higher precision.
 #### Offloading
 
 **offloading** is the technique of loading a model's parameters between CPU, GPU, and RAM, in order to efficiently load a model in memory. 
 
 A main drawback of offloading is that model performance becomes worse, even if memory use is more efficient. 
 
+
 #### Context
 
 For local models, each token in context takes about 128 kilobytes of memory, so 32K token context adds 4GB in VRAM.
+
+#### performance
+
+- **KV Cache:** Stored key/value attention tensors for past tokens. It grows with context length and batch size, often becoming the surprise memory bottleneck on long prompts.
+
+- **GQA (Grouped-Query Attention):** Shares fewer key/value heads across query heads to shrink KV-cache size.
+
+- **Sliding Window vs. Global/Full Attention:** Local layers attend only to a recent window (e.g., 2,048 tokens) to save memory; global layers attend across the full sequence.
+    
+- **RoPE:** Rotary Position Embeddings that encode token positions.
+    
+- **Speculative Decoding / Drafter (e.g., DFlash-2):** A smaller draft model proposes multiple tokens ahead, and the main model verifies them in parallel to boost throughput.
+    
+- **Bandwidth-bound vs. Compute-bound:** Single-user token decoding is usually **memory-bandwidth-bound** (waiting to read weights), while large prefills/batches are more **compute-bound**.
+    
+- **Tokens / sec (tok/s):** Generation throughput.
 
 
 ### Inference layer
@@ -64,7 +97,7 @@ The inference layer portion is what is able to actually run the model weights to
 3. **app**: an abstraction layer that calls the engine for you, although the engine can run inference directly.
 	- These include LM studio or ollama
 
-#### File format
+#### File formats
 
 There are two file formats for downloading local model weights and then using them:
 
@@ -74,7 +107,9 @@ There are two file formats for downloading local model weights and then using th
 > [!TIP]
 > If you have apple, use the MLX versions because they save a couple of gigabytes in terms of model size.
 
+You also have these additional files:
 
+- **mmproj:** Multimodal projector file paired with a GGUF LLM so runtimes can feed vision/image/video embeddings into the language model.
 #### Engine - llama.cpp
 
 llama.cpp is a command-line tool that provides an engine for running GGUF file formats.

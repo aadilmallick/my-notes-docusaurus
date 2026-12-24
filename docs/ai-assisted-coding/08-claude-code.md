@@ -3911,99 +3911,7 @@ Here are three options:
 Which approach would you like me to implement?
 ```
 
-### Cloud sessions
-
-Ideally, you want the whole thing to run somewhere where none of that is there in the first place. That's a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web), which lets you run Claude on its own machine with a fresh copy of your repo. It also keeps running when you close your laptop, which is definitely something you want with these sessions running for hours.
-
-Here is how it works:
-
-1. You initiate a cloud session on a repo.
-2. Claude pulls down that repo onto its VM (no tokens or secrets pulled down)
-3. It works on it asynchronously, then put up a PR.
-## Power user tricks
-
-### Planning phase
-
-- **ask for mermaid diagrams for flowcharts**: Ask CLAUDE to use mermaid syntax to create flowchart diagrams. 
-
-#### Voice dump strategy
-
-1. One strategy you could do is use some AI voice dictation tool like Whisper Flow or Voquill to dump all your thoughts into a `voice-dump.md`. 
-2. Then ask CLAUDE to organize your thoughts, then create a structured implementation plan from that.
-	- That way, it's faster, and you don't have to spend 2 hours typing something when Claude could organize your plan for you before creating an implementation plan from that. 
-#### Use first order, second order, and third order planning
-
-For each feature, you should ask Quad to make a plan on what the sub-features are to implement. For example, for something like email verification, you would have first-order requirements: the UI and basic process. Then second-order requirements would be something like security, and third-order requirements would be things like observability and logging.
-
-By having these 3 different tiers of requirements, you can see what to do for the feature in the future. 
-
-#### Use HTML for planning
-
-HTML is a great and easy way of shifting your implementation plans to make it better for the human in the loop, rather than just rereading a dreary, boring Markdown file.
-
-Here are the main things you would want to add in your prompt to create the HTML file plan:
-
-- **split into phases**: To split a plan into different sections
-
-```
-Also split it into phases as well; I want to optimize this plan to be as modular as possible and have logical beginnings and ends for each phase. 
-```
-
-- **TLDR**: To have a quick summary of each plan phase
-
-```
-Create a TL;DR for each section of a planned approach of attack in plain English. 
-```
-
-- **add bold text**: To immediately notice important things
-
-```
-Bold the most pertinent parts to grab my attention, and your more opinionated parts of the approach. 
-```
-
-- **table of contents**: to easily navigate between sections of the plan.
-
-```
-Create a table of contents to different parts of the HTML.
-```
-
-### Best Human-in-the-loop tips
-
-#### Mark sensitive or security-concerning code with comments
-
-Identify and mark functions that have a high security risk, such as authentication, authorization, and data handling. These functions should be reviewed and tested with extra care and in such a way that a human has comprehended the logic of the function in all its dimensions and is confident about its correctness and safety.
-
-Make this explicit with a comment like `//HIGH-RISK-UNREVIEWED` and `//HIGH-RISK-REVIEWED` to make sure that other developers are aware of the importance of these functions and will review them with extra care.
-
-Make sure that the AI is instructed to change the review state of these functions as soon as it changes a single character in the function.  
-Developers must make sure that the status of these functions is always correct.
-### Video understanding
-
-Gemini and its APIs have video‑understanding models. If you download any MP4 or WebM file and direct it toward Gemini, it can understand what you’re doing in the video and reverse‑engineer it. 
-
-
-Here's the process:
-
-1. **record yourself**: The simplest way to capture a visual process is to screen record it. Loom, OBS, or any recorder works. You are creating raw material for AI analysis
-2. **feed the video to Gemini API**: Gemini can watch a video and describe every frame. Upload your screen recording and ask it to extract the design, the workflow, or the data structure. It sees what you see.
-3. **reverse engineer visual designs**: See a landing page you like? Record a scroll-through. Feed it to Gemini. Get back a structured description of every section, color, layout choice, and interaction pattern.
-4. **beyond design**: This technique works for anything visual. Record a bug, feed the video to Gemini, and get a detailed reproduction report. Record a competitor's app and get a feature comparison.
-
-Here are some example use cases:
-
-- **website design breakdown**: Screen-record yourself scrolling through a website you admire (30 seconds is enough). If you have Gemini API access, feed the video and ask for a design breakdown.
-- **recoding bug reproduction**: Record yourself reproducing a bug in your app. Feed the video to an AI model and ask it to write a structured bug report with reproduction steps.
-- **extracting color palette**: Screenshot three websites you like. Ask Claude or Gemini to extract the exact hex codes used for primary, secondary, and accent colors. Build a palette file for your project
-
-#### Ad workflow example
-
-Here is an example of how to use this to reverse-engineer ads:
-
-1. Record a video of what you want to do. For example, if you're on LinkedIn browsing other people's ads. 
-2. Give the video to Gemini and ask it to reverse engineer the process of how those ads are created. 
-3. Ask Claude to create a skill from the reverse‑engineered process that Gemini gave you, and then create a code pipeline to use the Gemini API to generate images and videos, etc., with Claude dictating the plan in code. 
-
-## Modern claude techniques
+## Best practices
 
 ### Avoid hype and frameworks
 
@@ -4109,3 +4017,315 @@ These rules go in `.claude/settings.json` at the root of your repo, so everyone 
 }
 ```
 
+
+### Cloud sessions
+
+Ideally, you want the whole thing to run somewhere where none of that is there in the first place. That's a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web), which lets you run Claude on its own machine with a fresh copy of your repo. It also keeps running when you close your laptop, which is definitely something you want with these sessions running for hours.
+
+Here is how it works:
+
+1. You initiate a cloud session on a repo.
+2. Claude pulls down that repo onto its VM (no tokens or secrets pulled down)
+3. It works on it asynchronously, then put up a PR.
+
+Here are the 4 components of what goes into a cloud environment that a cloud session runs on:
+
+- **network access**: the domains to allow inbound/outbound traffic from
+- **setup script**: the bash scripts to run on a linux machine to install software at environment startup.
+- **environment variables and network secrets**
+
+```
+# Network access: Limited, with Allow package managers checked
+# Allowed domains
+*.staging.example.com
+
+# Setup script
+apt-get update && apt-get install -y ffmpeg
+service postgresql start
+su postgres -c "psql -c \"CREATE USER test WITH PASSWORD 'test'\""
+su postgres -c "createdb -O test app"
+
+# Environment variables
+DATABASE_URL=postgres://test:test@localhost:5432/app
+API_URL=https://api.staging.example.com
+
+# Network secret
+Secret type       Bearer
+Allowed websites  api.staging.example.com
+Value             your staging key
+```
+
+Here is a prompt to set up a cloud environment for your local work to move your work remotely:
+
+```
+Set up a cloud environment for this repo. Install the dependencies and run the tests as they are, without changing, mocking or skipping anything, because a failure tells us what's missing.
+Then add what's needed: only the hosts we really use, commands for the setup script, environment variables with test values, and a network secret for every API that needs a real key. Include anything you had to install or start yourself. If you can't change the environment from here, give me the list instead.
+```
+
+Once you have the cloud environment set up, there are two ways to start the cloud session:
+
+- **browser/desktop app**: In the browser, you pick your environment, repo and branch under the message box, set the mode to **Auto**, and send your prompt. 
+- **terminal**: From the terminal, you run `/remote-env` once to pick the environment, and after that it's one command:
+
+```bash
+claude --cloud "Fix the failing test in src/auth/auth.test.ts"
+```
+
+### test-driven development
+
+1. Ask claude to write UAT tests that verify real flows work:
+
+```
+We're going to [the change, and why]. Before we change any code, write the tests that tell us when it's done, and put them in [folder].
+Focus on what could look fine and still be wrong, like [what you're worried about]. Test real flows from the outside, so any good solution passes. Where the behavior has to stay the same, run generated inputs through today's code and save the results to compare against later.
+I'm going to read every test, so keep the set small. Show me which ones fail today and why, and then stop so I can review them.
+```
+
+2. Ask claude to verify the app works with an E2E agentic browser test, store this as a  `verify` skill, once per repo (the built-in `/verify` also creates one if there isn't one yet):
+
+```
+Write a skill at .claude/skills/verify/SKILL.md that explains how to check a change by really running this project, the way someone would use it. Include the exact commands to install it, start it and get test data in. It has to work in a cloud session, so from a fresh clone, without a screen and with test data only.
+For every change, it should go through the part that changed, try something that should fail, and show the output or a screenshot.
+Follow it yourself in a fresh clone and fix the steps that don't work. If something in the project is slow or flaky, tell me about it.
+```
+
+#### verification
+
+Three bundled skills work together to launch your app and confirm changes against the running app instead of tests alone:
+
+| Skill                  | Purpose                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/run`                 | Launch and drive your app to see a change working                                                                 |
+| `/verify`              | Build and run your app to confirm a code change does what it should, without falling back to tests or type checks |
+| `/run-skill-generator` | Teach `/run` and `/verify` how to build and launch your project                                                   |
+#### Running post-turn hooks
+
+You can run post-turn hooks like automatically running unit tests after Claude stops in order for an automatic verification step.
+
+```json title=".claude/settings.json"
+{
+  "hooks": {
+    "Stop": [{
+      "hooks": [{
+        "type": "command",
+        "command": "bash",
+        "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"]
+      }]
+    }]
+  }
+}
+```
+
+The exit code of that script decides what happens next:
+
+| Exit code          | What happens                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 0                  | Your check passed, so Claude gets to stop                                                                                         |
+| 2                  | Your check failed. Claude can't stop yet, so it reads what's on stderr and tries again                                            |
+| 1 or anything else | Claude Code assumes the hook itself broke, not your check. You get an error notice, and Claude just finishes without trying again |
+
+> [!TIP]
+> **Try it:** Run `/hooks` to see if Claude Code picked it up. If it's not doing what you expect, start with `claude --debug` and [read the log](https://code.claude.com/docs/en/hooks#debug-hooks). Here are some [more examples](https://code.claude.com/docs/en/hooks-guide).
+
+### PR verification workflow
+
+So for your own repo, this is the workflow of how to commit and push a change, reviewing it for code quality and security quality.
+
+| When          | What happens                                                         | How to set it up                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Before the PR | Claude runs the checks and the app, and the diff gets a fresh review | `scripts/check.sh`, `verify` and `/code-review`                                                                                                  |
+| On the PR     | Claude looks for bugs and comments on the lines                      | [Code Review](https://code.claude.com/docs/en/code-review) or the [GitHub Action](https://code.claude.com/docs/en/github-actions)                |
+| Security      | A separate review just for security                                  | `/security-review` or the [Action](https://support.claude.com/en/articles/11932705-automated-security-reviews-in-claude-code), for PRs you trust |
+| Findings      | Fixed, or closed with a reason                                       | Auto-fix or `/ship`, and a branch rule                                                                                                           |
+| Approval      | No one, one person or two                                            | Branch rules and code owners                                                                                                                     |
+
+#### code review
+
+You have these two useful slash commands for code review:
+
+- `/code-review`: runs code review of the current branch PR you're on right now
+- `/ship`: pushes up local changes to the current branch, opens or updates a PR, runs code review on it (via automatically invoking `/code-review`)
+- `/install-github-app`: allows claude to run via github actions on just one repo.
+
+> [!NOTE]
+> **Try it:** You can run `/code-review` on the branch you're working on right now, on any plan. The docs also [compare the different reviewers](https://code.claude.com/docs/en/code-review#compare-ways-to-get-a-review).
+
+That reviewer doesn't know yet what matters in your code, so you can tell it in a [`REVIEW.md`](https://code.claude.com/docs/en/code-review-customize). Whoever owns the code should write it, and it really doesn't have to be long:
+
+```md title="REVIEW.md"
+# Review instructions
+
+Failure in this repo means [the worst thing a bug can cause here,
+like "someone sees another user's data"]. That's always Important.
+
+- A claim about behavior needs a file and a line as evidence.
+- If a bug is part of a pattern, say so, so every case gets fixed.
+- When [this part] changes, check [what broke there last time].
+- Skip lockfiles, generated code, and anything CI already checks.
+- Style and naming are a Nit. Report five of those at most.
+```
+
+> [!NOTE]
+> **Keep in mind:** Code Review now focuses on what changed when it reviews a PR again. If you set up your own reviewer, you want it to do the same and limit the number of rounds.
+
+
+It helps to think of a PR as three separate jobs. Claude can help you with all three, but ideally you don't want the agent that wrote the code to review or approve its own work. So you want to split it up like this:
+
+1. **A fresh agent finds the problems**, since it didn't write the code.
+2. **The agent working on the PR fixes them**, since it has the context.
+3. **Your rules decide if the PR can merge**, since you wrote those before that PR existed.
+
+### Orchestration
+
+You can now let claude code be an orchestrator of multiple sessions at once:
+
+<video src="https://i.imgur.com/jQSZhYf.mp4" autoplay loop loading="lazy" />
+
+
+### One-shot setup prompt
+
+```md
+# Set up this repo for long-running sessions
+
+I want to hand you a big task in a cloud session, leave it running, and trust the PR that comes back. We're done when the gaps I agree to fix are committed on a new branch, you've shown me the checks working, and I have a list of what's left for me to do.
+
+## What a good setup looks like
+
+Translate this to my stack. Claude Code changes fast, so check each setting against my version and the Claude Code docs. If they disagree with this list, go with the docs and tell me.
+
+1. **Instructions.** CLAUDE.md only has what you can't see from the code, plus the command to run the tests. No folder tours, no all caps, and every rule says why. A rule that can't be broken becomes a deny rule, a hook or a CI check.
+2. **Auto mode.** Old allow rules skip the classifier, so the ones I don't need should go. The repos and hosts I trust go in `autoMode.environment` in ~/.claude/settings.json, with "$defaults" kept in. It isn't read from the repo, and it doesn't come along to the cloud.
+3. **Deny rules** in .claude/settings.json for what can't be undone: a Read rule for every ignored file with a secret, and Bash rules for commands that throw away uncommitted work, merge, publish, deploy or delete data. Keys in my home folder get a Read rule in my own settings. Bash rules only match the text of a command.
+4. **Sandbox** in my own settings: `sandbox.enabled` and `failIfUnavailable` true, `allowUnsandboxedCommands` and `autoAllowBashIfSandboxed` false, and a deny entry in `sandbox.credentials.envVars` for every token in my shell. Tests need their own env file with fake values first. The test runner never goes in `excludedCommands`. Skip this on native Windows.
+5. **Cloud environment.** Limited network access with only the domains we need, a setup script under five minutes, test values as environment variables, and real keys only as network secrets with the smallest scope.
+6. **Checks.** Acceptance tests for the first task that I review before any code changes, a skill at .claude/skills/verify/SKILL.md for really running the project, and a scripts/check.sh that works on Ubuntu from a fresh clone, starts its own services, stays fast, and exits with an error if anything fails.
+7. **Stop hook.** A command hook on Stop in .claude/settings.json, with `"command": "bash"` and `"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"]`, and the script at the end of this prompt copied as is. Edit deny rules protect the hook folder, the settings files, check.sh and the acceptance tests.
+8. **CI.** It runs check.sh on every PR, plus whatever is too slow for the hook. CODEOWNERS lists every file that decides what passes, and the risky paths. The default branch requires a PR, the CI job by name, a code owner review (unless I work alone), resolved conversations and an up-to-date branch, also for admins. Deploy keys live in a GitHub environment that only the default branch can use.
+9. **Review.** A Claude reviewer on PRs, and a short REVIEW.md that says what failure means here, asks for a file and line as evidence, skips what CI already checks, and caps nits at five. On Team or Enterprise the reviewer can be Claude Ship, with Approvals in observe mode first, its policy file in CODEOWNERS, and a rule that names Code Review.
+10. **Projects.** Cloud threads don't load the repo's deny rules or hooks, so project instructions say what done means and what's off limits, and CI has to catch the rest.
+
+## How to work
+
+**Look first.** Check my Claude Code version, CLAUDE.md files, rules, skills, hooks, .claude/settings.json, how tests and CI run, CODEOWNERS, and the rules on my default branch (use gh, read-only). Some files can have secrets in them, and I don't want those in this transcript. So leave ~/.claude.json and my .env files closed, and for ~/.claude/settings.json and .claude/settings.local.json use jq to list the keys and count the rules. Give me one short table with what I have, what's missing and what doesn't apply for each of the ten points, and tell me which three gaps are the riskiest and why.
+
+**Ask what you can't find,** one question at a time and with your best guess: which plan I'm on, what can't be undone here, which paths are risky, who reviews, if a merge or a comment can start a deploy, and which task I want to hand over first and what done means for it. Then propose what to fix and what to skip. A small setup I understand is better than a complete one.
+
+**Fix it on a new branch,** the riskiest first, after checking that I have no uncommitted changes. For each change, tell me in two sentences what it protects me from, show me the diff, and commit it once I say yes. Add the deny rules last, in one edit, because they apply right away and block your own edits. Leave pushing, GitHub settings and my own settings files to me, and give me the snippet or the steps instead. If something gets blocked, tell me what to do instead of working around it.
+
+**Show me that it works** in a fresh clone in a temp folder, so none of my ignored files are in there. Run on-stop.sh yourself with CLAUDE_CODE_REMOTE=true and CLAUDE_PROJECT_DIR set to that clone: once as is, and once with a test you broke on purpose. Show me the output and the exit codes, which should be 0 and then 2, and remove /tmp/check.tries after. Only use fake secrets, and nothing that really publishes, pushes or deploys. If I'm not on Ubuntu, give me a prompt to test this in a cloud session instead.
+
+**End with what I need next:** the commands I should run myself (like /doctor prompt-audit, /permissions, /auto-mode-setup and /install-github-app), what to set in GitHub and on claude.ai, the values for my cloud environment, a prompt.txt for my first task, and project instructions if I have Projects. And tell me what you couldn't check.
+
+## The hook script
+
+~~~bash
+#!/bin/bash
+# .claude/hooks/on-stop.sh
+
+# Only do this in a cloud session
+[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
+cd "$CLAUDE_PROJECT_DIR" || exit 2
+
+# Your checks pass, so Claude can stop
+if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
+  rm -f /tmp/check.tries; exit 0
+fi
+
+# Still failing after three tries, so let Claude stop
+echo try >> /tmp/check.tries
+if [ "$(wc -l < /tmp/check.tries)" -gt 3 ]; then
+  rm -f /tmp/check.tries
+  echo '{"systemMessage": "scripts/check.sh is still failing after three tries"}'
+  exit 0
+fi
+
+# Show Claude what failed, and send it back
+echo "scripts/check.sh failed:" >&2
+tail -n 80 /tmp/check.log | tail -c 8000 >&2
+echo "If a check is wrong or you can't reach something, don't work around it. Say what's blocking you." >&2
+echo "Checks failed"
+exit 2
+~~~
+```
+
+## Power user tricks
+
+### Planning phase
+
+#### Voice dump strategy
+
+1. One strategy you could do is use some AI voice dictation tool like Whisper Flow or Voquill to dump all your thoughts into a `voice-dump.md`. 
+2. Then ask CLAUDE to organize your thoughts, then create a structured implementation plan from that.
+	- That way, it's faster, and you don't have to spend 2 hours typing something when Claude could organize your plan for you before creating an implementation plan from that. 
+#### Use first order, second order, and third order planning
+
+For each feature, you should ask Quad to make a plan on what the sub-features are to implement. For example, for something like email verification, you would have first-order requirements: the UI and basic process. Then second-order requirements would be something like security, and third-order requirements would be things like observability and logging.
+
+By having these 3 different tiers of requirements, you can see what to do for the feature in the future. 
+
+#### Use HTML for planning
+
+HTML is a great and easy way of shifting your implementation plans to make it better for the human in the loop, rather than just rereading a dreary, boring Markdown file.
+
+Here are the main things you would want to add in your prompt to create the HTML file plan:
+
+- **split into phases**: To split a plan into different sections
+
+```
+Also split it into phases as well; I want to optimize this plan to be as modular as possible and have logical beginnings and ends for each phase. 
+```
+
+- **TLDR**: To have a quick summary of each plan phase
+
+```
+Create a TL;DR for each section of a planned approach of attack in plain English. 
+```
+
+- **add bold text**: To immediately notice important things
+
+```
+Bold the most pertinent parts to grab my attention, and your more opinionated parts of the approach. 
+```
+
+- **table of contents**: to easily navigate between sections of the plan.
+
+```
+Create a table of contents to different parts of the HTML.
+```
+
+
+### Best Human-in-the-loop tips
+
+#### Mark sensitive or security-concerning code with comments
+
+Identify and mark functions that have a high security risk, such as authentication, authorization, and data handling. These functions should be reviewed and tested with extra care and in such a way that a human has comprehended the logic of the function in all its dimensions and is confident about its correctness and safety.
+
+Make this explicit with a comment like `//HIGH-RISK-UNREVIEWED` and `//HIGH-RISK-REVIEWED` to make sure that other developers are aware of the importance of these functions and will review them with extra care.
+
+Make sure that the AI is instructed to change the review state of these functions as soon as it changes a single character in the function.  
+Developers must make sure that the status of these functions is always correct.
+### Video understanding
+
+Gemini and its APIs have video‑understanding models. If you download any MP4 or WebM file and direct it toward Gemini, it can understand what you’re doing in the video and reverse‑engineer it. 
+
+
+Here's the process:
+
+1. **record yourself**: The simplest way to capture a visual process is to screen record it. Loom, OBS, or any recorder works. You are creating raw material for AI analysis
+2. **feed the video to Gemini API**: Gemini can watch a video and describe every frame. Upload your screen recording and ask it to extract the design, the workflow, or the data structure. It sees what you see.
+3. **reverse engineer visual designs**: See a landing page you like? Record a scroll-through. Feed it to Gemini. Get back a structured description of every section, color, layout choice, and interaction pattern.
+4. **beyond design**: This technique works for anything visual. Record a bug, feed the video to Gemini, and get a detailed reproduction report. Record a competitor's app and get a feature comparison.
+
+Here are some example use cases:
+
+- **website design breakdown**: Screen-record yourself scrolling through a website you admire (30 seconds is enough). If you have Gemini API access, feed the video and ask for a design breakdown.
+- **recoding bug reproduction**: Record yourself reproducing a bug in your app. Feed the video to an AI model and ask it to write a structured bug report with reproduction steps.
+- **extracting color palette**: Screenshot three websites you like. Ask Claude or Gemini to extract the exact hex codes used for primary, secondary, and accent colors. Build a palette file for your project
+
+#### Ad workflow example
+
+Here is an example of how to use this to reverse-engineer ads:
+
+1. Record a video of what you want to do. For example, if you're on LinkedIn browsing other people's ads. 
+2. Give the video to Gemini and ask it to reverse engineer the process of how those ads are created. 
+3. Ask Claude to create a skill from the reverse‑engineered process that Gemini gave you, and then create a code pipeline to use the Gemini API to generate images and videos, etc., with Claude dictating the plan in code. 
