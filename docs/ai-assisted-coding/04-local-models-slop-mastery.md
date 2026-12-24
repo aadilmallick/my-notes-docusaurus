@@ -143,12 +143,20 @@ Quantizing the KV cache in LM Studio to lower bit widths like **Q8** or **Q4** s
 > [!WARNING]
 > **Trade-off with accuracy:** Pushing KV cache quantization lower than **Q4** is generally discouraged because memory recall accuracy over long conversations can degrade
 
+#### Speculative decoding
+
+**Speculative Decoding / Drafter (e.g., DFlash-2):** A smaller draft model proposes multiple tokens ahead, and the main model verifies them in parallel to boost throughput.
+
+
+![](https://i.imgur.com/SRN8RZI.jpeg)
+
+
+#### Other
 
 - **Sliding Window vs. Global/Full Attention:** Local layers attend only to a recent window (e.g., 2,048 tokens) to save memory; global layers attend across the full sequence.
     
 - **RoPE:** Rotary Position Embeddings that encode token positions.
-    
-- **Speculative Decoding / Drafter (e.g., DFlash-2):** A smaller draft model proposes multiple tokens ahead, and the main model verifies them in parallel to boost throughput.
+
     
 - **Bandwidth-bound vs. Compute-bound:** Single-user token decoding is usually **memory-bandwidth-bound** (waiting to read weights), while large prefills/batches are more **compute-bound**.
 
@@ -232,16 +240,17 @@ curl -LsSf https://llama.app/install.sh | sh
 llama serve -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL
 ```
 
-Here is a list of the compatible apps with llama:
 
-- OpenWebUI: offers to run with llama.cpp
-- 
 ### Apps
 
-#### LM studio basics
+These are the apps available:
 
-#### OpenWebUI
-
+- **Ollama + Ollama desktop**: runs the ollama CLI, which is an app on top of llama.cpp
+- **LLama CPP desktop**: desktop mac app for llama.cpp
+- **LM studio**: runs GGUF and MLX files
+- **OMLX**: runs GGUF and MLX files, but only on apple silicon
+- **Nativ**: runs only MLX files, native mac app
+- **Strata**: MoE-compatible app for running large models
 
 ### Harnesses
 
@@ -991,8 +1000,14 @@ omlx launch claude
 omlx launch hermes
 ```
 
+## Strata
 
-## Important local models
+Strata runs large mixture-of-experts (MoE) models like the 125B Qwen 3.8 Flash Next on consumer GPUs by activating only a small fraction of parameters per token and splitting storage across your GPU VRAM, system RAM, and SSD (02:00-03:14).
+
+*   **Sparse MoE activation:** Each layer has 512 experts, and each token uses about 10 experts plus 1 shared expert, meaning roughly 6B parameters are active per token.
+*   **Smart tiering across hardware:** Strata keeps frequently used experts on fast GPU VRAM, stores less-used experts in system RAM for the CPU to handle when needed, and leaves a \~29 GB lookup table on the SSD since only one row is read per word.
+*  **Speculative decoding:** A smaller, faster draft model predicts upcoming words so the larger model can verify guesses rather than generating every word from scratch. 
+## STT local models
 ### OpenAI Whisper
 
 #### Python
@@ -1023,8 +1038,5 @@ Here are the different options you have
 - `--model <model>`: chooses the specific model
 - `--language <language-code>`: specifies the language the audio file is in. Pass in a language code, like `en` or `es`.
 
-### TranslateGemma
-
-This is an Ollama LLM that excels at translation.
 
 
