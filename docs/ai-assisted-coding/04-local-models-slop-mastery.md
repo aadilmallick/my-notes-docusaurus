@@ -178,11 +178,23 @@ Here is a list of the compatible apps with llama:
 #### LM studio basics
 
 #### OpenWebUI
+
+
+### Harnesses
+
+There are a few harnesses that work great with local models:
+
+- **pi**: barebones harness that you can ask the harness itself to add onto.
+- **deepseek harness**: the opensourced harness for deepseek.
 ## Lm studio
 
 ### Chat UI
 
 In the chat UI, you can do the following:
+
+- **attach MCP tools**: edit an `mcp.json` to attach MCP tools to the model
+- **use RAG over documents**: turn on the `rag-v1` built-in plugin to allow RAG over large text documents.
+- **code execution**: turn on the `js-code-sandbox` plugin to execute code in a JavaScript sandbox
 
 #### MCP
 
@@ -191,8 +203,16 @@ In the chat UI, you can change the MCP settings for all models using an `mcp.jso
 
 ![](https://i.imgur.com/QpxKUa5.jpeg)
 
+> [!TIP]
+> Here's a pro tip. You can easily add MCP configuration to LM Studio by just having another agent like Claude Code or Codex do it for you since it wants it in a different format.
 
-#### CLI
+#### RAG
+
+
+![](https://i.imgur.com/y2UzKqa.jpeg)
+
+
+### CLI
 
 - `lms ls`: lists all downloaded models
 - `lms ps`: lists all currently loaded models in memory
@@ -341,7 +361,7 @@ Here would be the example output:
 ![](https://i.imgur.com/yr5QsPH.jpeg)
 
 
-#### Programming
+### APi server
 
 You can hit API endpoints for models that your load onto the LM studio server, which runs on `localhost:1234`.
 
@@ -352,7 +372,7 @@ There are three different ways to run the LMS studio server and hit up the endpo
 3. LM studio Python SDK
 4. LM studio TS SDK
 
-##### Open AI Compatibility
+#### Open AI Compatibility
 
 Using models with LM studio is completely compatible with the openAI sdk. All you have to do is to pass the `base_url` parameter and point that to the LM studio server endpoint, like so:
 
@@ -393,7 +413,7 @@ response = client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
-##### LM studio TS sdk
+#### LM studio TS sdk
 
 fIrst install with this:
 
