@@ -672,7 +672,15 @@ You can configure models, but everything else you have to tell Pi to build the h
 #### Model 
 
 - **thinking effort**: You can switch the thinking effort of the model via `shift + tab` shortcut
+- **switch model**: `ctrl + p` shifts you to the next model within the list of models you have downloaded.
 
+> [!TIP]
+> If you want to make this list smaller in a session, then you can run the `/scoped-models` command to select only the models you want to use for this session and then when you do the `ctrl + shift + p` shortcut, it will switch through scoped models.
+
+
+#### Resuming sessions
+
+- `/resume`: resumes a specific session
 
 #### Running bash commands
 
@@ -712,3 +720,19 @@ Run verification tests with your agentic browser.
 ```
 /test
 ```
+
+### Configuration
+
+- `/reload`: to reload the session to load up new settings, MCP, skills, etc.
+
+#### Extensions
+
+You can ask PI to extend itself by creating an extension for PI, which just writes json configuration to change PI.
+
+Here are some extension examples:
+
+- **sandbox extension**: "create a PI extension in this project that will prevent certain bash commands from being run, from reading env files, and writing to any file outside the CWD."
+
+#### Packages
+
+Packages in PI are online community extensions you can download and use in your personal PI coding harness.
