@@ -736,3 +736,56 @@ Here are some extension examples:
 #### Packages
 
 Packages in PI are online community extensions you can download and use in your personal PI coding harness.
+
+
+## Herdr
+
+Herdr is an agent-first terminal multiplexer that has these additional benefits over raw TMUX:
+
+- **agent-first design**: Natively knows your claude code sessions and all your other Agentic CLI sessions and shows them to you in the dashboard and also has first-class notifications for when your agent is done.
+- **remote machine support**: can connect to remote VMs and show terminal sessions there (syntactic sugar on top of an ssh window in TMUX)
+
+### Herdr skills and multi-agent teams
+
+Herdr ships with a couple of skills that let your agent manage herdr panes and windows: [herdr/skills/herdr/SKILL.md at v0.9.5 · herdrdev/herdr](https://github.com/herdrdev/herdr/blob/v0.9.5/skills/herdr/SKILL.md).
+
+So, a very common pattern is to have one main orchestrator agent manage other agent CLIs, so it directs the entire coding loop in parallel.
+
+To set up a multi-agent team in _Herdr_, install _Herdr_ and its agent skill file, launch a lead agent in your workspace, and spin up worker agents in a separate tab or split grid
+
+- **lead agent**: manages the herdr session and all agents and windows and panes inside the session.
+- **worker agents**: agent CLI sessions spawned via the lead agent using the herdr skill.
+
+Here is the main workflow underlying this multi-agent team:
+
+- **Create a workers tab:** Ask the lead agent—or use panes and tabs—to create a dedicated workers tab arranged in a grid with specific models and effort levels per worker.
+
+```
+❯ Create a Workers tab in the same workspace with a 2×2 grid: four fresh worker sessions, one per pane.
+
+  - perf: “Worker GPT — Performance” — GPT-6.1 Sol, xHigh. Improve measurable performance bottlenecks.
+  - bugs: “Worker GPT — Bug Fixes” — GPT-6.1 Sol, xHigh. Fix real bugs affecting normal usage; no speculative edge-case hardening or bikeshedding.
+  - ui: “Worker Opus — UI Polish” — Opus 5.5, High. Polish the existing UI/UX.
+  - simplify: “Worker Opus — Architecture” — Opus 5.5, High. Simplify architecture, remove duplication and unnecessary abstractions; prefer elegance and deletion over more machinery.
+```
+
+- **Set coordination rules:** Have workers coordinate directly through _Herdr_ CLI/messaging and message the lead only for completed work, blockers, or key decisions.
+
+```
+❯ Tell all workers: you share the same checkout on main. Coordinate directly through Herdr messaging. Make routine decisions autonomously. Only message the lead with completed work, unresolved blockers, or important decisions needing input-skip chatter and routine progress updates.
+```
+
+
+> [!NOTE]
+> It's often helpful to use specific coordination rules via the Herder CLI to have agents coordinate with each other without breaking changes or interfering with each other, because Git work trees take up too much space on your disk. So Herder has this really nice way of managing everything for you.
+
+### Remote machines
+
+You can add remote machines into your herdr session via the `herdr` CLI like so:
+
+1. Set up a named SSH connection to a machine your own.
+2. Use the `herdr machine` command to add that SSH connection to herdr:
+
+```bash
+herdr machine add mac-mini --label "Mac Mini"
+```
