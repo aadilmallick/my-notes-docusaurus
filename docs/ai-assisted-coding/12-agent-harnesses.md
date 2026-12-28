@@ -789,3 +789,16 @@ You can add remote machines into your herdr session via the `herdr` CLI like so:
 ```bash
 herdr machine add mac-mini --label "Mac Mini"
 ```
+
+### layouts and mods
+
+Herdr has things called layouts and mods, which are third-party plugins that you can use to customize the agentic behavior and the layout and feel of Herdr.
+## Rex
+
+ Rex is a terminal multiplexer, just like Herdr, but it's built from the ground up in Rust, so it's very performant, especially on remote machines, and has first class support for agent CLI sessions.
+
+You also have a mobile app version of Rex, so it works well to prompt your agents and check on the terminals from your phone, as long as your remote machine is still alive.
+
+### Rex skill
+
+The Rex agent skills let your agent control rex via a CLI to create windows, panes, and prompt agents.
