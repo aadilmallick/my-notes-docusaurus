@@ -667,6 +667,42 @@ Pi is a very minimal coding agent. It doesn't even come with web search and stuf
 
 You can configure models, but everything else you have to tell Pi to build the harness itself, which makes it work very well with things like local models because it's not bloated at all.
 
+### CLI
+
+Here are the commands:
+
+| Command               | Description                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `pi`                  | Start an interactive session in the current directory (`pi "prompt"` starts with a message). |
+| `pi install <source>` | Install an extension, skill, or package (supports `npm:`, git URLs, or local paths).         |
+| `pi remove <source>`  | Remove an installed package (alias: `pi uninstall`).                                         |
+| `pi update [target]`  | Update Pi itself (`--extensions` updates packages only; `--all` updates both).               |
+| `pi list`             | List installed packages and extensions.                                                      |
+| `pi config`           | Open an interactive TUI to enable or disable resources.                                      |
+| `pi auth <action>`    | Manage credentials (`login`, `logout`, `check`, `print-api-key`, `print-bearer-token`).      |
+| `pi mcp <action>`     | Manage MCP servers (`add`, `remove`, `list`, `login`, `logout`).                             |
+Here are the flags:
+
+• `--model <pattern>` – Select a model by exact or fuzzy ID (supports provider/id and :thinking suffixes, e.g., sonnet:high).
+• `--provider <name>` – Restrict model lookup to a specific provider (requires --model).
+• `--api-key <key>` – Supply an API key for the current process only.
+• `--thinking <level>` – Set reasoning effort (off, minimal, low, medium, high, xhigh, max).
+• `--models <patterns>` – Set a comma-separated list of models for Ctrl+P cycling.
+• `--list-models [search]` – Print available models (optionally filtered) and exit.
+
+#### Sessions and output modes
+
+• `-c, --continue` – Resume the most recent session for the current project.
+• `-r, --resume` – Open the interactive saved-session picker.
+• `--session <path-or-id>` – Open a specific session file, full UUID, or partial ID.
+• `--session-id <id>` – Open an exact project session ID, creating it if missing.
+• `--fork <path-or-id>` – Fork an existing session into a new session branch.
+• `--session-dir <dir>` – Override the default session storage directory.
+• `--no-session` – Run in memory without saving session history to disk.
+• `--name <name>` – Assign a display name to the session.
+• `-p, --print `– Non-interactive print mode; writes the final response to stdout and exits.
+• --mode <json|rpc> – Emit a one-way newline-delimited json event stream, or run a bidirectional rpc process over stdin/stdout.
+
 ### Chat
 
 #### Model 
@@ -691,7 +727,7 @@ You can configure models, but everything else you have to tell Pi to build the h
 
 You can queue up a message to prompt the model with `alt + up` keyboard shortcut.
 
-### Context
+#### Context
 
 You have an `AGENTS.md` which is read by PI.
 
@@ -700,7 +736,7 @@ You also have these slash commands:
 - `/session`: Shows information about the session like metadata and tokens
 - `/compact`: compacts the session context
 
-### Prompts
+#### Prompts
 
 Prompts are the PI equivalent of custom slash commands in claude code:
 
