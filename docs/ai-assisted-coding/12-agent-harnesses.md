@@ -701,7 +701,18 @@ Here are the flags:
 • `--no-session` – Run in memory without saving session history to disk.
 • `--name <name>` – Assign a display name to the session.
 • `-p, --print `– Non-interactive print mode; writes the final response to stdout and exits.
-• --mode <json|rpc> – Emit a one-way newline-delimited json event stream, or run a bidirectional rpc process over stdin/stdout.
+
+#### Tools, extensions, and context
+
+• -`-tools <list>` – Set active built-in tools (read, bash, edit, write, grep, find, ls, powershell) or add/remove with +/- (e.g., --tools +codemode).
+• `-e, --extension <path>` – Load an extension file, directory, or built-in (e.g., builtin:mcp); repeatable.
+• `-ne, --no-extensions` – Disable extension discovery (explicit -e flags still load).
+• `--no-mcp `– Disable built-in MCP support for the current run.
+• `--skill <path> / -ns, --no-skills` – Load a specific skill or disable skill discovery.
+• `--prompt-template <path> / -np, --no-prompt-templates` – Load or disable prompt templates.
+• `--theme <path> / --use-theme <name> / --no-themes` – Load, select, or disable UI themes.
+• `-nc, --no-context-files` – Disable automatic discovery of AGENTS.md and CLAUDE.md files.
+• `-a, --approve / -na, --no-approve` – Trust or ignore trust-gated project-local files for one run.
 
 ### Chat
 
@@ -714,9 +725,37 @@ Here are the flags:
 > If you want to make this list smaller in a session, then you can run the `/scoped-models` command to select only the models you want to use for this session and then when you do the `ctrl + shift + p` shortcut, it will switch through scoped models.
 
 
-#### Resuming sessions
+#### Slash commands
 
-- `/resume`: resumes a specific session
+Models & Configuration
+
+- `/model [provider/model]` – Switch the active model (shortcut: `Ctrl+L`).
+- `/thinking [level]` – Change the model's reasoning level (shortcut: `Shift+Tab`).
+- `/scoped-models` – Choose which models appear when cycling with `Ctrl+P`.
+- `/login [provider]` / `/logout` – Authenticate with or disconnect an AI provider.
+- `/llama` – Manage models on a configured `llama.cpp` router.
+- `/settings` – Open the interactive settings menu
+
+Sessions & Context Management
+
+- `/new` / `/resume` – Start a fresh session or switch to a saved one.
+- `/tree` – Navigate, branch, or rewind the conversation tree.
+- `/fork` – Branch off a new session starting from an earlier user message.
+- `/clone` – Duplicate the current session at its exact position.
+- `/name [name]` – View or rename the current session.
+- `/session` – View token usage, cost, and session statistics.
+- `/compact [instructions]` – Summarize older conversation history to free up context tokens.
+- `/import <path>` Import a JSONL session file.
+
+Export, Runtime & Utilities
+
+- `/copy` – Copy the last assistant response to your clipboard.
+- `/export [path]` – Save the session locally as an HTML or JSONL file.
+- `/share` – Upload the session and generate a shareable viewer link.
+- `/mcp` – Manage, reconnect, or authenticate MCP servers mid-session.
+- `/trust` – Save a trust decision for project-local `.pi/` files.
+- `/reload` – Reload extensions, skills, keybindings, themes, and context files without restarting.
+- `/hotkeys` – Display all active keyboard shortcuts.
 
 #### Running bash commands
 
@@ -736,7 +775,7 @@ You also have these slash commands:
 - `/session`: Shows information about the session like metadata and tokens
 - `/compact`: compacts the session context
 
-#### Prompts
+#### Skills and Prompts
 
 Prompts are the PI equivalent of custom slash commands in claude code:
 
@@ -757,9 +796,134 @@ Run verification tests with your agentic browser.
 /test
 ```
 
+You also have skills in Pi, both at the local and global scope:
+
+- **local prompts**: markdown files in a `.pi/prompts` folder in your cwd, invoked via a slash command like `/<prompt-name>`
+- **local skills**: markdown files in a `.pi/skills` folder in your cwd, invoked via a slash command like `/skill:<skill-name>`
+- **global prompts**: markdown files in the `~/.pi/prompts` folder, invoked via a slash command like `/<prompt-name>`
+- **global skills**: markdown files in the `~/.pi/skills` folder, invoked via a slash command like `/skill:<skill-name>`
+
+> [!NOTE]
+> Loaded prompt templates also appear as `/<template-name>`, and skills appear as `/skill:<name>`.
+
 ### Configuration
 
 - `/reload`: to reload the session to load up new settings, MCP, skills, etc.
+
+#### MCP
+
+**Pi includes built-in** [MCP](https://www.pi.inc/mcp) **(Model Context Protocol) support** out of the box—you can add local `stdio` or remote HTTP servers using the `pi mcp add` CLI command.
+
+By default, `pi mcp add` saves to your global config (`~/.pi/agent/mcp.json`). Add `--local` (or `-l`) to write to `.pi/mcp.json` in your current project instead:
+
+- **local**: stored in `.pi/mcp.json`
+- **global**: stored in `~/.pi/agent/mcp.json`
+
+Here are the relevant CLI commands:
+
+- `pi mcp list`: lists all MCP servers configured.
+- `pi mcp add`: adds an MCP server to pi
+
+Here is an example of how to add an STDIO MCP server
+
+```bash
+pi mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+```
+
+here is an example of how to authenticate to an MCP server with OAuth:
+
+```bash
+pi mcp login <server-name>
+```
+
+Here is an example of what the MCP json looks like:
+
+```json title=".pi/mcp.json"
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+    },
+    "docs": {
+      "url": "https://example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DOCS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+When configuring MCP servers locally in a project, you need to keep in mind the following two things:
+
+- **Project trust required.** Pi ignores `.pi/mcp.json` in a repository until you grant trust by running `/trust` inside the session or launching with `pi --approve`.
+- **Environment variables.** Use `${VAR_NAME}` inside `env` or `headers` to keep secrets out of config files.
+
+To prevent large MCP servers from flooding your context window with dozens of tool schemas, Pi lets you set an `exposure` mode per server or per tool:
+
+| **Mode**     | **Behavior**                                                                    |
+| ------------ | ------------------------------------------------------------------------------- |
+| `"direct"`   | Exposes tools directly in the model's standard tool list.                       |
+| `"deferred"` | Hides full schemas until discovered via `tool_search`.                          |
+| `"codemode"` | Makes tools callable inside Pi's sandboxed `codemode` JS execution environment. |
+| `"hidden"`   | Completely disables the tool or server from the model.                          |
+Here's an example override:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "exposure": "deferred",
+      "toolExposure": {
+        "search_code": "direct",
+        "delete_*": "hidden"
+      }
+    }
+  }
+}
+```
+
+#### Settings
+**You can customize** [Pi](https://docs.earendil.com/pi/latest)**'s default startup flags using `settings.json` files at either the global user level (`~/.pi/agent/settings.json`) or the project level (`.pi/settings.json`)**. 
+
+Project-level settings automatically override global defaults, while resource arrays (like extensions and skills) are merged.
+
+| **CLI Flag**               | **`settings.json` Key**  | **Example Value & Behavior**                                                                           |
+| -------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `--provider`               | `"defaultProvider"`      | `"anthropic"` or `"openai"` — Sets the default AI provider.                                            |
+| `--model`                  | `"defaultModel"`         | `"claude-sonnet-4-20250514"` — Sets the startup model ID.                                              |
+| `--thinking`               | `"defaultThinkingLevel"` | `"off"`, `"minimal"`, `"low"`, `"medium"`, `"high"`, `"xhigh"`, or `"max"`.                            |
+| `--models`                 | `"enabledModels"`        | `["claude-*", "gpt-4o"]` — Defines the models cycled via `Ctrl+P`.                                     |
+| `--tools`                  | `"defaultTools"`         | `["read", "bash", "edit", "write"]` — Replaces default tools, or uses `+name` / `-name` to add/remove. |
+| `--extension` / `--no-mcp` | `"extensions"`           | `["-builtin:mcp", "./my-ext.ts"]` — Loads extensions or disables built-ins using .                     |
+| `--skill`                  | `"skills"`               | `["./custom-skills"]` — Adds skill paths (supports `!pattern` or `-path` exclusions).                  |
+| `--prompt-template`        | `"prompts"`              | `["./my-prompts"]` — Loads custom prompt template files or directories.                                |
+| `--theme` / `--use-theme`  | `"theme"` / `"themes"`   | `"dark"` for active theme name; `"themes"` array for custom theme paths.                               |
+| `--approve`                | `"defaultProjectTrust"`  | `"ask"`, `"always"`, or `"never"` (global `~/.pi/agent/settings.json` only).                           |
+
+Here is an example:
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-sonnet-4-20250514",
+  "defaultThinkingLevel": "high",
+  "enabledModels": [
+    "anthropic/claude-sonnet-*",
+    "openai/gpt-4o"
+  ],
+  "defaultTools": ["+codemode"],
+  "extensions": [
+    "-builtin:mcp"
+  ],
+  "theme": "dark"
+}
+
+```
 
 #### Extensions
 
