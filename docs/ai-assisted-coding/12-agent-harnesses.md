@@ -937,6 +937,73 @@ Here are some extension examples:
 
 Packages in PI are online community extensions you can download and use in your personal PI coding harness.
 
+## Oh My PI
+
+Oh My PI ships the `omp` CLI which is PI with bells and whistles attached, shipping with it web search, LSP, remote control, etc.
+
+### Setup
+
+1. Install via curl
+
+```sh
+curl -fsSL https://omp.sh/install | sh
+```
+
+### CLI
+
+- `-p`: turns on headless mode
+
+```sh
+git diff | omp -p "review this"
+```
+
+- `--model`: sets the model to use with the harness.
+### Slash commands
+
+- **Planning & Autonomy.** Toggle approval-gated planning with `/plan`, set persistent objectives with `/goal` or `/guided-goal`, repeat prompts with `/loop`, or run automated benchmark loops using `/autoresearch` and `/ratchet`.
+- **Git, Reviews & Fixes.** Stage hunks in `/git`, commit only agent-made changes with `/commit`, audit PRs via `/review` (plus [GitHub/GitLab integration](https://omp.sh/docs/github)), fix CI until passing with `/green`, or batch-resolve type errors using `/cleanse`.
+- **Context, History & Rules.** Inspect token usage with `/context`, summarize history via `/compact`, branch past turns with `/tree`, generate repo rules in `AGENTS.md` using `/init`, or turn complaints into mid-stream guardrails with `/omfg`.
+- **Session Sharing & Diagnostics.** Export transcripts via `/export` or `/dump`, collaborate live with `/collab`, inspect workers and tasks with `/hub` and `/todo`, and configure preferences in `/settings` or `/hotkeys`.
+- **Dynamic Extension Commands.** Loaded skills expose `/skill:<name>`, custom Markdown files in `commands/` register , and connected MCP servers publish `/<server>:<prompt>` .
+
+#### Remote control
+
+- `/collab`: turns on remote control, where you can prompt rom another device but all the work runs locally on the machine that started the sesson.
+
+### Configuration
+
+#### MCP
+
+
+
+1. Enter a PI session
+2. Run inside a session `/mcp add <name>` (with `--scope project` or `--scope user`) to launch the guided setup wizard.
+3. Reload MCP servers with `/mcp reload`
+
+You have these MCP slash commands:
+
+- **verify connections**: Use `/mcp test <name>` to test if a server is connected or not.
+
+You can also do it manually
+
+```json
+{
+  "mcpServers": {
+    "local-db": { "command": "npx", "args": ["-y", "my-db-mcp"] },
+    "docs-api": { "type": "http", "url": "https://example.com" }
+  }
+}
+
+```
+
+
+#### Skills and plugins
+
+Skills bundle reusable instructions and workflows that load into your sessions, while plugins add new tools and commands. [[1](https://omp.sh/docs/cli), [2](https://devhints.io/oh-my-pi)]
+
+- **Install from Registry.** Run `omp skill install <spec>` (add `-g` for user-wide availability) or `omp plugin install <name>` from your terminal.
+- **Manage & Discover.** Search available packages with `omp skill search <query>`, check loaded skills for a folder via `omp skill list`, or diagnose plugin issues with `omp plugin doctor`.
+- **Custom Prompt Templates.** Drop Markdown files into a `commands/` folder to create instant slash commands without building a full plugin. 
 
 ## Herdr
 
