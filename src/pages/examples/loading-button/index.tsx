@@ -1,55 +1,57 @@
 import React, { useEffect } from "react";
 import Layout from "@theme/Layout";
 import BrowserOnly from "@docusaurus/BrowserOnly";
-import useIsBrowser from "@docusaurus/useIsBrowser";
 
-const MyComponent = () => {
-  class LoadingButton {
-    constructor(private button: HTMLButtonElement) {}
+const sleep = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
-    onClick(cb: () => void | Promise<void>) {
-      const button = this.button;
-      button.addEventListener("click", async () => {
-        button.classList.add("loading");
-        const loaderContainer = document.createElement("div");
-        loaderContainer.classList.add("loader-container");
-        loaderContainer.innerHTML = `
+class LoadingButton {
+  private isLoading = false;
+
+  constructor(private button: HTMLButtonElement) {}
+
+  onClick(cb: () => void | Promise<void>) {
+    const button = this.button;
+
+    const handleClick = async () => {
+      if (this.isLoading) return;
+      this.isLoading = true;
+
+      button.classList.add("loading");
+      const loaderContainer = document.createElement("div");
+      loaderContainer.classList.add("loader-container");
+      loaderContainer.innerHTML = `
             <div class="dot" style="--num:1;"></div>
             <div class="dot" style="--num:2;"></div>
             <div class="dot" style="--num:3;"></div>
         `;
+      button.appendChild(loaderContainer);
 
-        button.appendChild(loaderContainer);
+      try {
         await cb();
-
+      } finally {
         button.classList.remove("loading");
         loaderContainer.remove();
-      });
-    }
-  }
+        this.isLoading = false;
+      }
+    };
 
-  const sleep = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
+    button.addEventListener("click", handleClick);
+    return () => button.removeEventListener("click", handleClick);
+  }
+}
+
+const MyComponent = () => {
+  const ref = React.useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!ref.current) return;
-    async function load() {
-      window.addEventListener("load", () => {
-        console.log(document.querySelector(".loadingBtn")!);
-        const button = new LoadingButton(
-          document.querySelector(".loadingBtn")!
-        );
-        button.onClick(async () => {
-          console.log("clicking...");
-          await sleep(5000);
-        });
-      });
-    }
 
-    load();
+    const button = new LoadingButton(ref.current);
+    return button.onClick(async () => {
+      await sleep(5000);
+    });
   }, []);
-
-  const ref = React.useRef<HTMLButtonElement>(null);
 
   return (
     <Layout>

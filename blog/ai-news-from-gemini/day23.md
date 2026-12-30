@@ -1,6 +1,6 @@
 ---
-slug: gemini-news-1 
-title: "Gemini Daily News (day 1)" 
+slug: gemini-news-23
+title: "Gemini Daily News (day 23)"
 authors: [aadil]
 tags: [ai]
 ---

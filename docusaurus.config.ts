@@ -87,6 +87,17 @@ export default async function createConfigAsync() {
         {
           docs: {
             sidebarPath: require.resolve("./sidebars.js"),
+            // The vault also contains agent/tool skill files, including symlinked
+            // copies. They are not docs and symlinked copies break webpack's
+            // module resolution, so keep them out of the docs plugin.
+            exclude: [
+              "**/_*.{js,jsx,ts,tsx,md,mdx}",
+              "**/_*/**",
+              "**/*.test.{js,jsx,ts,tsx}",
+              "**/__tests__/**",
+              "**/.*/**",
+              "**/copilot/skills/**",
+            ],
             remarkPlugins: [math, remarkAlert],
             rehypePlugins: [katex],
             // Please change this to your repo.
